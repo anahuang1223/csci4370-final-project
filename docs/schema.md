@@ -39,7 +39,8 @@
 **Manufacturers (manufacturer\_id, manufacturer\_name)**
 
 * pk: manufacturer\_id  
-* not null: manufacturer\_name
+* not null: manufacturer\_name  
+* unique: manufacturer\_name
 
 **Recall\_Manufacturers (recall\_id, manufacturer\_id)**
 
@@ -75,11 +76,11 @@
 # Functional dependencies
 
 Notes by us:  
-\*Changed “product\_name” in User\_Products and Recalls tables to “user\_product\_name” and “recall\_product\_name” respectively to distinguish them from each other.
+\*Changed “product\_name” in User\_Products and Recall\_Products tables to “user\_product\_name” and “recall\_product\_name” respectively to distinguish them from each other.
 
 \*Changed “status” in Receipts and Recall\_Matches to “receipt\_status” and “match\_status” respectively to distinguish them from each other.
 
-\*Changed “description” in Recalls and Recall\_Product to recall\_description and recall\_product\_description respectively to distinguish them from each other.
+\*Changed “description” in Recalls and Recall\_Products to recall\_description and recall\_product\_description respectively to distinguish them from each other.
 
 \*Changed “upc” in User\_Products and Recall\_UPCs to “user\_product\_upc” and recall\_upc respectively to distinguish them from each other.
 
@@ -98,7 +99,8 @@ recall\_id → recall\_number, recall\_date, title, recall\_description, officia
 
 recall\_product\_id → recall\_id, recall\_product\_name, recall\_product\_description, product\_type, category\_id, number\_of\_units
 
-manufacturer\_id → manufacturer\_name
+manufacturer\_id → manufacturer\_name  
+manufacturer\_name → manufacturer\_id
 
 hazard\_id → recall\_id, hazard\_description
 
@@ -110,7 +112,8 @@ user\_product\_id, recall\_id → match\_id, match\_reason, match\_status, match
 
 # Normalization to 3NF
 
-(With the above functional dependencies)  
+(For this normalization, we consider products with associated receipts, where each product and its associated receipt belong to the same user.) 
+
 Whole Relation R \= {  
 user\_id, email, password, username, created\_at, user\_product\_id, user\_product\_name, brand, model\_number, user\_product\_upc, added\_at, receipt\_id, file\_name, receipt\_status, uploaded\_at, recall\_id, recall\_number, recall\_date, title, recall\_description, official\_url, consumer\_contact, recall\_product\_id, recall\_product\_name, recall\_product\_description, product\_type, category\_id, number\_of\_units, manufacturer\_id, manufacturer\_name, hazard\_id, hazard\_description, remedy\_id, remedy\_description, recall\_upc, match\_id, match\_reason, match\_status, matched\_at  
 }
@@ -151,7 +154,8 @@ recall\_product\_id → product\_type
 recall\_product\_id → category\_id  
 recall\_product\_id → number\_of\_units
 
-manufacturer\_id → manufacturer\_name
+manufacturer\_id → manufacturer\_name  
+manufacturer\_name → manufacturer\_id
 
 hazard\_id → recall\_id  
 hazard\_id → hazard\_description
@@ -176,6 +180,7 @@ receipt\_id → user\_id, file\_name, receipt\_status, uploaded\_at
 recall\_id → recall\_number, recall\_date, title, recall\_description, official\_url, consumer\_contact  
 recall\_product\_id → recall\_id, recall\_product\_name, recall\_product\_description, product\_type, category\_id, number\_of\_units  
 manufacturer\_id → manufacturer\_name  
+manufacturer\_name → manufacturer\_id  
 hazard\_id → recall\_id, hazard\_description  
 remedy\_id → recall\_id, remedy\_description  
 match\_id → user\_product\_id, recall\_id, match\_reason, match\_status, matched\_at  
@@ -189,40 +194,40 @@ user\_product\_id, recall\_id → match\_id
 * R5 \= (recall\_id, recall\_number, recall\_date, title, recall\_description, official\_url, consumer\_contact)  
 * R6 \= (recall\_product\_id, recall\_id, recall\_product\_name, recall\_product\_description, product\_type, category\_id, number\_of\_units)  
 * R7 \= (manufacturer\_id, manufacturer\_name)  
-* R8 \= (hazard\_id, recall\_id, hazard\_description)  
-* R9 \= (remedy\_id, recall\_id, remedy\_description)  
-* R10 \= (match\_id, user\_product\_id, recall\_id, match\_reason, match\_status, matched\_at)  
-* R11 \= (user\_product\_id, recall\_id, match\_id)
-
-4) Removing relations R2 and R11 from the previous result since they are subsets of R1 and R10 respectively.  
+* R8 \= (manufacturer\_name, manufacturer\_id)  
+* R9 \= (hazard\_id, recall\_id, hazard\_description)  
+* R10 \= (remedy\_id, recall\_id, remedy\_description)  
+* R11 \= (match\_id, user\_product\_id, recall\_id, match\_reason, match\_status, matched\_at)  
+* R12 \= (user\_product\_id, recall\_id, match\_id)  
+4) Removing relations R2, R8, and R12 from the previous result since they are subsets of R1, R7, and R11 respectively.  
 * R1= (user\_id, email, password, username, created\_at)  
 * R3 \= (user\_product\_id, user\_product\_name, brand, model\_number, user\_product\_upc, added\_at, receipt\_id)  
 * R4 \= (receipt\_id, user\_id, file\_name, receipt\_status, uploaded\_at)  
 * R5 \= (recall\_id, recall\_number, recall\_date, title, recall\_description, official\_url, consumer\_contact)  
 * R6 \= (recall\_product\_id, recall\_id, recall\_product\_name, recall\_product\_description, product\_type, category\_id, number\_of\_units)  
 * R7 \= (manufacturer\_id, manufacturer\_name)  
-* R8 \= (hazard\_id, recall\_id, hazard\_description)  
-* R9 \= (remedy\_id, recall\_id, remedy\_description)  
-* R10 \= (match\_id, user\_product\_id, recall\_id, match\_reason, match\_status, matched\_at)
+* R9 \= (hazard\_id, recall\_id, hazard\_description)  
+* R10 \= (remedy\_id, recall\_id, remedy\_description)  
+* R11 \= (match\_id, user\_product\_id, recall\_id, match\_reason, match\_status, matched\_at)
 
-5) We have added another relation (R11) since no current relations contain a candidate key. The attributes recall\_product\_id, manufacturer\_id, hazard\_id, remedy\_id, and recall\_upc cannot be determined by the FDs. So, we’ve added those attributes in R11.  
+5) We have added another relation (R12) since none of the current relations contain a candidate key for the whole relation R. The attributes recall\_product\_id, hazard\_id, remedy\_id, and recall\_upc cannot be determined by the FDs. So, we’ve added those attributes in R12. We also include user\_product\_id to determine the remaining user product, receipt, user, and match attributes. We include manufacturer\_id to determine manufacturer\_name (or vice versa). The closure of these 6 attributes contains all the attributes of R.  
 * **R1 (Users)** \= (user\_id, email, password, username, created\_at)  
 * **R3 (User\_Products)** \= (user\_product\_id, user\_product\_name, brand, model\_number, user\_product\_upc, added\_at, receipt\_id)  
 * **R4 (Receipts)** \= (receipt\_id, user\_id, file\_name, receipt\_status, uploaded\_at)  
 * **R5 (Recalls)** \= (recall\_id, recall\_number, recall\_date, title, recall\_description, official\_url, consumer\_contact)  
 * **R6 (Recall\_Products)** \= (recall\_product\_id, recall\_id, recall\_product\_name, recall\_product\_description, product\_type, category\_id, number\_of\_units)  
 * **R7 (Manufacturers)** \= (manufacturer\_id, manufacturer\_name)  
-* **R8 (Hazards)** \= (hazard\_id, recall\_id, hazard\_description)  
-* **R9 (Remedies)** \= (remedy\_id, recall\_id, remedy\_description)  
-* **R10 (Recall\_Matches)** \= (match\_id, user\_product\_id, recall\_id, match\_reason, match\_status, matched\_at)  
-* **R11** \= (recall\_product\_id, manufacturer\_id, hazard\_id, remedy\_id, recall\_upc, user\_product\_id)
+* **R9 (Hazards)** \= (hazard\_id, recall\_id, hazard\_description)  
+* **R10 (Remedies)** \= (remedy\_id, recall\_id, remedy\_description)  
+* **R11 (Recall\_Matches)** \= (match\_id, user\_product\_id, recall\_id, match\_reason, match\_status, matched\_at)  
+* **R12** \= (recall\_product\_id, manufacturer\_id, hazard\_id, remedy\_id, recall\_upc, user\_product\_id)
 
 The relations produced by 3NF normalization are different from those in the ER model. 
 
-The ER model represents the 1:N relationship between Receipts and Products using a separate Receipt\_Products relation. The 3NF normalization produced a User\_Products relation that includes a receipt\_id due to the functional dependency: user\_product\_id → receipt\_id. 
+The ER model represents the 1:N relationship between Receipts and Products using a separate Receipt\_Products relation, whereas the 3NF normalization produces a User\_Products relation that includes a receipt\_id due to the functional dependency: user\_product\_id → receipt\_id. 
 
-The ER model also has two relations: Recall\_Manufacturers and Recall\_UPCs.
+The ER model also has two relations: Recall\_Manufacturers and Recall\_UPCs, which represent many-to-many relationships that were not present in the functional dependencies used in the synthesis.
 
-The 3NF Normalization has also produced a new relation R11 with attributes: recall\_product\_id, manufacturer\_id, hazard\_id, remedy\_id, recall\_upc, user\_product\_id. These attributes cannot be determined by the functional dependencies, and thus need to be included in the candidate key in R11 relation.
+The 3NF synthesis has also produced a new relation R12 containing a candidate key. This relation contains attributes from several independent relationships that are represented separately in the ER model.
 
-We have decided to follow the ER model in order to keep our schema consistent with the ER model.  
+We have decided to follow the ER model in order to keep the many-to-many relationships required in our application. It retains user\_id in the User\_Products table, and it accommodates products that don’t have an associated receipt.  
