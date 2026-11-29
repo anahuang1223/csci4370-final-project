@@ -1,0 +1,36 @@
+DBFinalProject - Data Source
+
+Source:
+United States Consumer Product Safety Commission (CPSC)
+
+Dataset:
+Official CPSC Product Recall Dataset
+
+API Documentation:
+https://www.cpsc.gov/Recalls/CPSC-Recalls-Application-Program-Interface-API-Information
+
+Dataset URL:
+https://www.saferproducts.gov/RestWebServices/Recall?format=json
+
+Local Dataset:
+database/data/cpsc_recalls.json
+
+Dataset Format: JSON
+Dataset Size: Approximately 27 MB
+Total Recall Records: 10,098
+Unique Recall IDs: 10,098
+
+The dataset contains real-world product recall information,
+including recall dates, product names, descriptions,
+manufacturers, hazards, remedies, and product identifiers
+when available.
+
+The application uses this dataset to allow users to search
+official recalls, identify potential matches with their
+owned products, and view recall statistics.
+
+The original CPSC recall IDs will be preserved when
+importing the data into the MySQL database.
+
+Missing information will be handled appropriately during
+data import and application development.
