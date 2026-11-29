@@ -1,0 +1,122 @@
+/* Navbar */
+
+.navbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    min-height: var(--navbar-height);
+    padding: 12px 24px;
+
+    background-color: var(--color-navbar);
+    color: #ffffff;
+}
+
+.navbar-brand {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.navbar-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.navbar-subtitle {
+    font-size: 0.8rem;
+    color: #cbd5e1;
+}
+
+@media (max-width: 768px) {
+    .navbar {
+        padding: 12px 16px;
+    }
+
+    .navbar-title {
+        font-size: 1.125rem;
+    }
+}
+
+/* Sidebar */
+
+.sidebar {
+    width: var(--sidebar-width);
+    flex-shrink: 0;
+    padding: 16px 12px;
+
+    background-color: var(--color-sidebar);
+    border-right: 1px solid var(--color-border);
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.sidebar-link {
+    display: block;
+    padding: 12px 16px;
+
+    color: var(--color-text);
+    border-radius: var(--border-radius);
+    text-decoration: none;
+    font-size: 0.95rem;
+
+    transition: background-color 0.15s;
+}
+
+.sidebar-link:hover {
+    background-color: #dbeafe;
+    color: var(--color-primary-hover);
+    text-decoration: none;
+}
+
+.sidebar-link.active {
+    background-color: #dbeafe;
+    color: var(--color-primary-hover);
+    font-weight: 600;
+}
+
+
+/* Layout of Application */
+
+.app-layout {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.layout-body {
+    display: flex;
+    flex: 1;
+}
+
+.main-content {
+    flex: 1;
+    min-width: 0;
+    padding: 32px;
+}
+
+
+@media (max-width: 768px) {
+    .layout-body {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--color-border);
+    }
+
+    .sidebar-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    .main-content {
+        padding: 20px;
+    }
+}

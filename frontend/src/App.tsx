@@ -1,40 +1,44 @@
-import { useEffect, useState } from 'react'
+import { Routes, Route } from 'react-router-dom'
+
+import Layout from './components/Layout'
+
+import DashboardPage from './pages/DashboardPage'
+import LoginPage from './pages/LoginPage'
+import RegisterPage from './pages/RegisterPage'
+import ProfilePage from './pages/ProfilePage'
+import InventoryPage from './pages/InventoryPage'
+import AnalyticsPage from './pages/AnalyticsPage'
+import RecallsPage from './pages/RecallsPage'
+import RecallDetailsPage from './pages/RecallDetailsPage'
+import ReceiptScannerPage from './pages/ReceiptScannerPage'
+import ReceiptsPage from './pages/ReceiptsPage'
+import AlertsPage from './pages/AlertsPage'
+
 import './App.css'
 
 function App() {
-  const [status, setStatus] = useState({
-    backend: 'Connecting...',
-    database: 'Connecting...',
-  })
+    return (
+        <Routes>
+            {/* Public pages */}
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
 
-  useEffect(() => {
-    fetch('/api/health')
-      .then(response => {
-        if (!response.ok) {
-          throw new Error('Connection failed')
-        }
-        return response.json()
-      })
-      .then(data => setStatus(data))
-      .catch(() => {
-        setStatus({
-          backend: 'Connection failed',
-          database: 'Unknown',
-        })
-      })
-  }, [])
+            {/* Main application pages */}
+            <Route element={<Layout />}>
+                <Route index element={<DashboardPage />} />
+                <Route path="inventory" element={<InventoryPage />} />
+                <Route path="analytics" element={<AnalyticsPage />} />
+                <Route path="recalls" element={<RecallsPage />} />
+                <Route path="recalls/:id" element={<RecallDetailsPage />} />
+                <Route path="receipts/scan" element={<ReceiptScannerPage />} />
+                <Route path="receipts" element={<ReceiptsPage />} />
+                <Route path="alerts" element={<AlertsPage />} />
+                <Route path="profile" element={<ProfilePage />} />
 
-  return (
-    <main>
-      <h1>DBFinalProject</h1>
-      <p>AI-Powered Product Safety Monitoring</p>
-
-      <h2>System Status</h2>
-      <p>Frontend: Connected</p>
-      <p>Backend: {status.backend}</p>
-      <p>Database: {status.database}</p>
-    </main>
-  )
+                <Route path="*" element={<h1>Page Not Found</h1>} />
+            </Route>
+        </Routes>
+    )
 }
 
 export default App
