@@ -1,263 +1,262 @@
+
 # DBFinalProject — AI-Powered Product Safety Monitoring
 
 CSCI 4370 Database Management Final Project
 
 ## Project Overview
 
-The application helps users manage their product inventory, scan receipts, browse product recalls, and identify potential recall matches using CPSC recall data. It also provides inventory and recall analytics.
+Product Safety Monitor is an AI-powered product recall checker that allows users to manage owned products, scan receipts, browse official CPSC recalls, identify potential recall matches, manage alerts, and view inventory statistics.
+
+Recall matches represent potential identifications rather than guaranteed matches. The absence of a matching recall does not guarantee product safety.
 
 ## Technology Stack
 
-- Backend: Java 21, Spring Boot, Maven
-- Database: MySQL in Docker, explicit JDBC
-- Frontend: React, TypeScript, Vite, React Router, CSS
-- Password hashing: BCrypt (Spring Security Crypto)
-- Planned AI integration: Gemini API, accessed from the backend
-
-## Local Setup
-
-### Prerequisites
-
-Install Git, Docker with Docker Compose, JDK 21, and a Node.js version compatible with the project's Vite version (with npm). The backend includes a Maven wrapper.
-
-Clone the team repository and open a terminal in its root directory. The commands below use Windows syntax for the Maven wrapper; on macOS/Linux use `./mvnw` instead of `.\mvnw.cmd`.
-
-### 1. Start MySQL
-
-```sh
-docker compose up -d
-docker compose ps
-```
-
-Default local database configuration:
-
-| Setting | Value |
+| Component | Technology |
 | --- | --- |
-| Docker service | `mysql` |
-| Host | `localhost` |
-| Host port | `3307` |
-| Database | `dbfinalproject` |
-| Username | `dbuser` |
-| Password | `dbpassword` (local development only) |
-| JDBC URL | `jdbc:mysql://localhost:3307/dbfinalproject` |
+| Backend | Java 21, Spring Boot |
+| Build System | Maven |
+| Database | MySQL, Docker Compose |
+| Database Access | Explicit JDBC |
+| Frontend | React, TypeScript, Vite |
+| Routing | React Router |
+| Styling | CSS |
+| Password Security | BCrypt, Spring Security Crypto |
+| AI Integration | Gemini API via Java HttpClient |
+| Version Control | Git, GitHub |
 
-Use the actual configured credentials if you override these defaults.
+The project uses explicit JDBC without ORM frameworks or dedicated DTO classes.
 
-### 2. Initialize the database
+## Project Structure
 
-Once the team has finalized and committed `database/schema/ddl.sql`, run the following from the repository root on a fresh database:
-
-```sh
-docker compose cp database/schema/ddl.sql mysql:/tmp/ddl.sql
-docker compose exec mysql mysql -u dbuser -p dbfinalproject
+```text
+DBFinalProject/
+├── backend/
+├── frontend/
+├── database/
+│   ├── schema/
+│   │   └── ddl.sql
+│   ├── seeds/
+│   │   └── data.sql
+│   └── data/
+│       └── cpsc_recalls.json
+├── docs/
+│   ├── diagrams/
+│   └── schema.md
+├── docker-compose.yml
+├── datasource.txt
+├── .env.example
+├── .gitignore
+└── README.md
 ```
 
-Enter the local database password when prompted. At the MySQL prompt:
+## Local Environment
 
-```sql
-source /tmp/ddl.sql;
-show tables;
-exit;
-```
+Prerequisites: Git, Docker, JDK 21, Node.js, and npm.
 
-The current schema contains 12 tables. The DDL is not intended to be rerun over existing tables. Do not drop existing data merely to rerun setup.
+| Service | Configuration |
+| --- | --- |
+| Frontend | http://localhost:5173 |
+| Backend | http://localhost:8080 |
+| Health Endpoint | http://localhost:8080/api/health |
+| MySQL Host | localhost |
+| MySQL Port | 3307 |
+| MySQL Container | dbfinalproject-mysql |
+| Database | dbfinalproject |
+| Database Username | dbuser |
+| Database Password | dbpassword |
 
-The recall seed file, `database/seeds/data.sql`, is pending completion. Once available, load it after the schema using the same copy-and-source procedure. Follow the recall data owner's import instructions; do not repeatedly import the seed data without checking whether it is safe to do so.
-
-### 3. Configure the environment
-
-The backend imports an optional root `.env` file as properties when launched from `backend/`. Supported backend settings include:
+Environment variables are configured in the root `.env` file using `.env.example`.
 
 ```properties
+MYSQL_ROOT_PASSWORD=rootpassword
 MYSQL_DATABASE=dbfinalproject
 DB_USERNAME=dbuser
 DB_PASSWORD=dbpassword
 GEMINI_API_KEY=
 ```
 
-These are example local settings. If changing database settings, ensure they match Docker's configuration. Keep real secrets out of Git and never expose the Gemini API key in frontend code. Verify that `.env` is ignored before adding secrets.
+The backend imports `.env` when launched from `backend/`. Vite proxies relative `/api` requests to the backend.
 
-### 4. Start the backend
+The `.env` file is excluded from version control.
 
-From the repository root:
+## Database
 
-```cmd
-cd backend
-.\mvnw.cmd spring-boot:run
-```
+Database definitions:
 
-The backend runs at `http://localhost:8080`. Keep this terminal running.
+- `docs/schema.md`
+- `database/schema/ddl.sql`
 
-### 5. Start the frontend
+| Table | Purpose |
+| --- | --- |
+| Users | User accounts |
+| User_Products | Owned products |
+| Receipts | Receipt upload records |
+| Receipt_Products | Receipt-product associations |
+| Recalls | Official recall records |
+| Recall_Products | Recalled products |
+| Manufacturers | Manufacturer information |
+| Recall_Manufacturers | Recall-manufacturer associations |
+| Recall_Hazards | Recall hazards |
+| Recall_Remedies | Recall remedies |
+| Recall_UPCs | Recall UPC identifiers |
+| Recall_Matches | User product recall matches |
 
-In a separate terminal, from the repository root:
+Database operations follow the exact table names, column names, keys, and constraints defined in the schema.
 
-```sh
-cd frontend
-npm install
-npm run dev
-```
+### Recall Dataset
 
-Open `http://localhost:5173` (or the URL printed by Vite). The Dashboard page should display the shared navigation layout and a System Status panel containing:
+The official CPSC dataset contains 10,098 unique recall records and is stored in `database/data/cpsc_recalls.json`.
 
-```text
-Frontend: Connected
-Backend: Connected
-Database: Connected
-```
+Source:
 
-Vite forwards relative `/api` requests to `http://localhost:8080` during development. Production hosting and API forwarding have not yet been established.
+https://www.saferproducts.gov/RestWebServices/Recall?format=json
 
-## Testing
+API documentation:
 
-The following checks have passed on one local development environment:
+https://www.cpsc.gov/Recalls/CPSC-Recalls-Application-Program-Interface-API-Information
 
-- Database schema creation and representative constraints
-- Spring Boot startup
-- JDBC database connectivity
-- Frontend, backend, and database connectivity
-- Client-side routing and navigation
-- Responsive layout testing
-- Frontend production build
-- Frontend ESLint checks
+Product names are widely available, while manufacturer information, model numbers, and UPCs may be missing.
 
-Each team member should verify their own setup.
+## Team Responsibilities
 
-### Database connection test
+Each member implements their assigned frontend interfaces, backend functionality, SQL operations, tests, and query documentation.
 
-With MySQL running and the schema initialized, run from `backend/` once `DatabaseConnectionTest.java` is available in the shared repository:
+| Member | Responsibilities | Feature Branch |
+| --- | --- | --- |
+| 1 | Authentication, registration, profile, password changes, account deletion, security | `feature/authentication` |
+| 2 | Inventory CRUD, product search/filtering, SQL analytics | `feature/inventory-analytics` |
+| 3 | CPSC data processing, recall search/details, seed data, first performance index | `feature/recall-data` |
+| 4 | Gemini receipt scanning, extraction review, confirmation, receipt history | `feature/receipt-scanner` |
+| 5 | Recall matching, alerts, dismissal/history, second performance index | `feature/recall-matching` |
 
-```cmd
-.\mvnw.cmd "-Dtest=DatabaseConnectionTest" test
-```
+Shared responsibilities include Dashboard integration, database design documentation, application integration, and the final demonstration.
 
-The test executes `select count(*) from Users` using JDBC. Expect `Database connection successful!` and `BUILD SUCCESS`. The number of users depends on the data loaded.
+## Frontend Routes
 
-### Frontend build
+| Route | Interface | Owner |
+| --- | --- | --- |
+| `/` | Dashboard | Shared |
+| `/login` | Login | Member 1 |
+| `/register` | Registration | Member 1 |
+| `/profile` | Account Profile | Member 1 |
+| `/inventory` | Product Inventory | Member 2 |
+| `/analytics` | Inventory Analytics | Member 2 |
+| `/recalls` | Recall Search | Member 3 |
+| `/recalls/:id` | Recall Details | Member 3 |
+| `/receipts/scan` | Receipt Scanner | Member 4 |
+| `/receipts` | Receipt History | Member 4 |
+| `/alerts` | Recall Alerts | Member 5 |
 
-From `frontend/`:
+## Development Conventions
 
-```sh
-npm run build
-```
-
-This checks TypeScript compilation and generates the production bundle. A successful build does not by itself verify production deployment.
-
-### Frontend linting
-
-From `frontend/`:
-
-```sh
-npm run lint
-```
-
-This checks frontend code for ESLint violations.
-
-### Frontend navigation testing
-
-With the frontend running, verify that:
-
-- Each sidebar link displays the corresponding page.
-- The active navigation link is highlighted.
-- Browser back and forward navigation works.
-- Direct URLs and page refreshes work.
-- Dynamic recall detail routes work.
-- Login and registration pages appear without the shared application layout.
-- Invalid URLs display a Page Not Found message.
-- The layout remains usable at desktop and mobile screen widths.
-
-## Proposed Shared Development Conventions
-
-The following conventions are proposed for team review. They are not all implemented or finalized.
-
-### Backend Structure
+### Backend
 
 ```text
 backend/src/main/java/com/dbfinalproject/
 ├── BackendApplication.java
-├── config/       # Spring configuration
-├── controller/   # REST endpoints (HealthController already exists)
-├── service/      # Business logic, validation, transactions
-├── repository/   # JDBC and SQL operations
-├── model/        # Application entities
-├── dto/          # API request and response objects
-├── security/     # Authentication and authorization
-├── exception/    # Error handling
-└── util/         # Shared helpers
+├── config/
+├── controller/
+├── service/
+├── repository/
+├── model/
+├── security/
+├── exception/
+└── util/
 ```
 
-Tests belong under `backend/src/test/java/com/dbfinalproject/`. Create packages as needed rather than adding empty placeholder classes.
+Packages and classes are created as needed.
 
-### Frontend Structure
+- Controllers handle HTTP requests and responses.
+- Services handle business logic and transactions.
+- Repositories handle SQL operations.
+- JDBC operations use DataSource, Connection, PreparedStatement, ResultSet, and try-with-resources.
+- SQL values are parameterized, with allowlisted dynamic identifiers.
+- Related database operations use transactions.
+- SQL uses snake_case; Java and JSON use camelCase.
+- Request and response data use Java maps and collections rather than dedicated DTO classes.
+- Backend validation covers input types, required fields, and database length constraints.
+- Response fields are explicitly selected to prevent sensitive information exposure.
+
+Tests belong under `backend/src/test/java/com/dbfinalproject/`.
+
+### Frontend
 
 ```text
 frontend/src/
-├── assets/
 ├── components/
 │   ├── Layout.tsx
 │   ├── Navbar.tsx
 │   └── Sidebar.tsx
 ├── pages/
-│   ├── DashboardPage.tsx
-│   ├── LoginPage.tsx
-│   ├── RegisterPage.tsx
-│   ├── ProfilePage.tsx
-│   ├── InventoryPage.tsx
-│   ├── AnalyticsPage.tsx
-│   ├── RecallsPage.tsx
-│   ├── RecallDetailsPage.tsx
-│   ├── ReceiptScannerPage.tsx
-│   ├── ReceiptsPage.tsx
-│   └── AlertsPage.tsx
 ├── styles/
 │   └── layout.css
 ├── App.tsx
-├── App.css
-├── index.css
-└── main.tsx
+├── main.tsx
+└── index.css
 ```
 
-Additional directories should be created as needed:
+- `main.tsx` provides BrowserRouter.
+- `App.tsx` defines application routes.
+- Layout uses Outlet and Sidebar uses NavLink.
+- Login and registration are outside the main application layout.
+- Services, types, hooks, and context are added as needed.
+- Pages share the existing layout, navigation, CSS variables, and consistent styling.
+- Interfaces include appropriate loading, empty, and error states.
 
-- `services/` — Backend API calls
-- `types/` — TypeScript types and interfaces
-- `hooks/` — Reusable React hooks
-- `context/` — Shared application state
-- `utils/` — Shared helper functions
+## API Conventions
 
-### Database and Java Conventions
+- Application endpoints use the `/api` prefix and plural resource names.
+- Frontend requests use relative URLs, such as `fetch('/api/products')`.
+- Requests and responses use JSON except for multipart receipt uploads.
+- JSON properties use camelCase.
+- IDs and counts are numbers; UPCs are strings.
+- Dates use `YYYY-MM-DD`; timestamps use `YYYY-MM-DDTHH:mm:ss`.
+- Nullable response fields use null; empty collections use empty arrays.
+- List endpoints return arrays; individual records return objects.
+- Optional request fields may be omitted or null.
+- Java maps containing nullable values must support null values; `Map.of()` does not.
+- The authenticated user ID is obtained from the server session.
 
-- Follow the finalized `docs/schema.md` and `database/schema/ddl.sql` for table and column names, keys, and constraints. Preserve table-name casing across platforms.
-- Use `snake_case` for SQL columns and `camelCase` for Java variables and JSON properties.
-- Use explicit JDBC (`DataSource`, `Connection`, `PreparedStatement`, `ResultSet`) and try-with-resources.
-- Parameterize user-supplied values. Allowlist dynamic SQL identifiers or sort options rather than concatenating untrusted input.
-- Keep SQL operations in repository classes. Services coordinate business rules and transactions; controllers handle HTTP requests and responses.
-- Use a shared connection or appropriate transaction management for operations that must succeed or fail together.
-- Verify ownership of user-specific records. When associating a receipt with a product, ensure both belong to the same authenticated user.
-- Record application SQL statements, their purposes, and associated UI paths in `queries.sql`.
-- Do not introduce ORM frameworks or additional dependencies without checking course restrictions and coordinating with the team.
+### Member 1 — Authentication and Account Management
 
-### API Conventions
+| Method | Endpoint | Input | Response |
+| --- | --- | --- | --- |
+| POST | `/api/auth/register` | email, username, password | User, 201 |
+| POST | `/api/auth/login` | email, password | User, 200 |
+| POST | `/api/auth/logout` | None | 204 |
+| GET | `/api/auth/me` | None | User, 200 |
+| GET | `/api/auth/csrf` | None | Token, 200 |
+| PUT | `/api/account` | email, username | User, 200 |
+| PUT | `/api/account/password` | currentPassword, newPassword | 204 |
+| DELETE | `/api/account` | password | 204 |
 
-- Prefix endpoints with `/api` and use plural resource names.
-- Use JSON for ordinary requests and responses; use multipart form data for receipt uploads.
-- Use relative URLs in frontend requests, such as `fetch('/api/products')`.
-- Use camelCase JSON properties, preserve UPCs as strings, and use ISO-style date/time strings.
-- Validate input on the server; frontend validation is supplemental.
-- Never return password hashes, secrets, SQL errors, or stack traces to clients.
+**User:** userId, email, username, createdAt.
 
-Proposed inventory endpoints (coordinate exact contracts before implementation):
+**Token:** `{ "token": "..." }`
 
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| GET | `/api/products` | List authenticated user's products |
-| GET | `/api/products/{id}` | Retrieve a product |
-| POST | `/api/products` | Add a product |
-| PUT | `/api/products/{id}` | Update a product |
-| DELETE | `/api/products/{id}` | Delete a product |
-| GET | `/api/analytics` | Inventory and recall statistics |
+- Email is unique and used for login.
+- Username does not need to be unique.
+- Registration does not automatically log the user in.
+- Password changes and account deletion require password verification.
+- Invalid credentials return a generic error message.
+- Passwords and password hashes are excluded from responses.
 
-Example product response:
+### Member 2 — Inventory and Analytics
+
+| Method | Endpoint | Input | Response |
+| --- | --- | --- | --- |
+| GET | `/api/products` | Optional q, brand | Product array, 200 |
+| GET | `/api/products/{id}` | None | Product, 200 |
+| POST | `/api/products` | Product input | Product, 201 |
+| PUT | `/api/products/{id}` | Product input | Product, 200 |
+| DELETE | `/api/products/{id}` | None | 204 |
+| GET | `/api/analytics` | None | Analytics, 200 |
+
+**Product input:** productName, brand, modelNumber, upc.
+
+Only productName is required. Other fields are optional nullable strings.
+
+Product response:
 
 ```json
 {
@@ -270,122 +269,328 @@ Example product response:
 }
 ```
 
-Use consistent HTTP status codes:
-
-| Status | Purpose |
-| --- | --- |
-| 200 | Successful retrieval or update |
-| 201 | Record created |
-| 204 | Successful operation with no response body |
-| 400 | Invalid request |
-| 401 | Authentication required |
-| 403 | Permission denied |
-| 404 | Resource not found |
-| 409 | Conflicting operation |
-| 500 | Unexpected server error |
-
-Proposed error response:
+Analytics response:
 
 ```json
-{"message": "Product not found"}
+{
+  "totalProducts": 10,
+  "matchedProducts": 2,
+  "totalMatches": 3,
+  "newAlerts": 1,
+  "productsByBrand": [
+    {
+      "brand": "Example Brand",
+      "count": 4
+    }
+  ]
+}
 ```
 
-### Authentication and Security
+- matchedProducts counts distinct owned products with saved matches.
+- totalMatches includes dismissed matches.
+- newAlerts counts matches with NEW status.
+- Analytics uses SQL joins and aggregation.
+- Missing brands are displayed as Unknown.
+- Empty inventories return zero counts and empty arrays.
+- Search q covers product names, brands, model numbers, and UPCs.
+- PUT replaces all editable product fields.
 
-Coordinate the exact authentication contract with Member 1 before implementing protected features.
+### Member 3 — Recall Data and Search
 
-- Use server-side HTTP sessions with the authenticated user ID stored as `userId`.
-- Hash passwords with BCrypt; never store plaintext passwords.
-- Renew the session ID after login and invalidate the session on logout.
-- Use HttpOnly session cookies, an appropriate SameSite policy, and Secure cookies in HTTPS deployments.
-- Implement server-validated CSRF protection for state-changing requests and agree on how the frontend obtains and submits the token.
-- Derive the current user ID from the session, not from client-provided ownership fields.
-- Enforce authorization on the backend for every protected operation. Frontend route guards are not a security boundary.
-- Keep the Gemini API key on the backend.
+| Method | Endpoint | Input | Response |
+| --- | --- | --- | --- |
+| GET | `/api/recalls` | Optional q, manufacturer, productType, startDate, endDate | Recall summary array, 200 |
+| GET | `/api/recalls/{id}` | None | Recall detail, 200 |
 
-### Frontend Navigation
+**Recall summary:** recallId, recallNumber, recallDate, title.
 
-| Route | Page | Owner |
+**Recall detail:** All summary fields plus description, officialUrl, consumerContact, and the following arrays:
+
+| Field | Item Fields |
+| --- | --- |
+| products | recallProductId, productName, description, productType, categoryId, numberOfUnits |
+| manufacturers | manufacturerId, manufacturerName |
+| hazards | hazardId, hazardDescription |
+| remedies | remedyId, remedyDescription |
+| upcs | UPC strings |
+
+- Recall IDs and titles are required.
+- Recall numbers, dates, descriptions, URLs, contact information, and recall product attributes other than IDs may be null.
+- numberOfUnits is text.
+- Search q covers recall titles, descriptions, product names, and manufacturer names.
+- Date filters are inclusive.
+- Recall searches use SQL filtering and return distinct recall records.
+- Recall data is read-only through the application.
+- Processed recall data is stored as SQL INSERT statements in `database/seeds/data.sql`.
+
+### Member 4 — AI Receipt Scanner
+
+| Method | Endpoint | Input | Response |
+| --- | --- | --- | --- |
+| POST | `/api/receipts/scan` | Multipart file | Receipt + extractedProducts, 201 |
+| POST | `/api/receipts/{id}/confirm` | products array | Receipt + products, 200 |
+| GET | `/api/receipts` | Optional status | Receipt array, 200 |
+| GET | `/api/receipts/{id}` | None | Receipt + products, 200 |
+
+**Receipt:** receiptId, fileName, status, uploadedAt.
+
+| Status | Meaning |
+| --- | --- |
+| PENDING | Processing |
+| PROCESSED | Extraction completed; awaiting confirmation |
+| FAILED | Processing failed |
+| APPROVED | Confirmed products saved |
+
+The multipart field name for receipt uploads is `file`.
+
+Extracted products use Member 2's product input fields. Saved products use Member 2's Product response structure.
+
+Confirmation request:
+
+```json
+{
+  "products": [
+    {
+      "productName": "Coffee Maker",
+      "brand": "Example Brand",
+      "modelNumber": null,
+      "upc": null
+    }
+  ]
+}
+```
+
+- Uploaded files are validated on the backend.
+- Gemini requests use Java HttpClient.
+- The Gemini API key remains on the backend.
+- Users review and edit extracted products before saving.
+- Unconfirmed extraction results remain in frontend memory; lost results require rescanning.
+- Confirmation requires a PROCESSED receipt and at least one valid product.
+- Each receipt can only be confirmed once.
+- Product insertion, receipt associations, and receipt status updates occur in one transaction.
+
+### Member 5 — Recall Matching and Alerts
+
+| Method | Endpoint | Input | Response |
+| --- | --- | --- | --- |
+| POST | `/api/matches/check` | None | Check summary, 200 |
+| GET | `/api/matches` | Optional status, userProductId | Match array, 200 |
+| GET | `/api/matches/{id}` | None | Match, 200 |
+| PATCH | `/api/matches/{id}/status` | status | Match, 200 |
+
+**Match:** matchId, userProductId, productName, recallId, recallTitle, recallDate, matchReason, status, matchedAt.
+
+recallDate may be null.
+
+**Check summary:** checkedProducts, newMatches, totalMatches.
+
+| Status | Meaning |
+| --- | --- |
+| NEW | Newly identified potential recall |
+| VIEWED | Reviewed by user |
+| DISMISSED | Dismissed by user |
+
+- Matching uses normalized product names, keywords, available manufacturer information, exact UPCs, and description fallback.
+- Each match includes a match reason and a link to recall details.
+- Each owned product and recall pair has at most one match.
+- NEW matches can become VIEWED or DISMISSED.
+- VIEWED matches can become DISMISSED.
+- Repeating the current status is permitted.
+- Repeated checks preserve valid matches, statuses, and timestamps.
+- Stale matches are removed.
+- Dismissed matches remain in history while the underlying match remains valid.
+
+### HTTP Status Codes
+
+| Code | Meaning |
+| --- | --- |
+| 200 | Successful request |
+| 201 | Record created |
+| 204 | Success without response body |
+| 400 | Invalid input |
+| 401 | Unauthenticated or invalid credentials |
+| 403 | Forbidden or invalid CSRF token |
+| 404 | Missing or unowned resource |
+| 409 | Conflict |
+| 413 | File too large |
+| 415 | Unsupported file type |
+| 500 | Unexpected server error |
+| 502 | External AI service failure |
+
+Error response:
+
+```json
+{
+  "message": "Product not found"
+}
+```
+
+Error responses exclude credentials, password hashes, SQL errors, and stack traces.
+
+## Authentication and Security
+
+Member 1 implements shared authentication and protected route handling.
+
+### Passwords and Sessions
+
+- BCrypt hashes are stored in `Users.password`.
+- Passwords exceeding BCrypt's 72-byte input limit are rejected.
+- HTTP sessions contain an Integer `userId` attribute.
+- Session IDs are renewed after login.
+- Sessions are invalidated on logout and account deletion.
+- JSESSIONID cookies use HttpOnly and SameSite=Lax.
+- Secure cookies are used for HTTPS deployments and non-Secure cookies for local HTTP development.
+- Session inactivity timeout is 30 minutes.
+- Passwords and session IDs are not stored in browser storage.
+
+Public endpoints:
+
+```text
+GET  /api/health
+GET  /api/auth/csrf
+POST /api/auth/register
+POST /api/auth/login
+```
+
+All other application endpoints require authentication.
+
+### CSRF Protection
+
+- A secure random CSRF token is stored in the HTTP session.
+- The frontend retrieves the token through `GET /api/auth/csrf`.
+- POST, PUT, PATCH, and DELETE requests include the `X-CSRF-Token` header, including login, registration, and receipt uploads.
+- Tokens are validated on the backend.
+- A new token is generated after login and retrieved by the frontend.
+- The frontend stores the token in memory.
+
+### Authorization
+
+- The authenticated user ID comes from the server session.
+- Personal record operations require ownership verification.
+- Associated receipts and products must belong to the same user.
+- Missing or unowned personal resources return 404.
+- The frontend checks `/api/auth/me` on application load or refresh.
+- Unauthenticated users are redirected to login.
+- Successful logins redirect to Dashboard.
+- Authentication state is cleared after logout or session expiration.
+- Backend authorization is required independently of frontend route guards.
+
+Member 1 documents implemented password security in `security.txt`.
+
+## Cross-Feature Integration
+
+### Inventory and Receipts
+
+- Members 2 and 4 share product fields and validation.
+- Both features save products to `User_Products`.
+- Receipt-confirmed products are associated through `Receipt_Products`.
+- Manual products do not require receipt associations.
+- Product insertion functionality is shared where appropriate.
+- Related operations use shared JDBC transactions rather than internal HTTP calls.
+- Products are not automatically merged based on matching names or identifiers.
+- Receipt-confirmed products appear in Inventory and can be edited or deleted.
+
+### Recall Data and Matching
+
+- Member 5 queries Member 3's shared recall tables.
+- The Alerts page includes a manual Check for Recalls button calling `POST /api/matches/check`.
+- Recall checks include all owned products, including receipt-confirmed products.
+- Adding products does not automatically trigger matching.
+- Editing productName, brand, modelNumber, or upc clears the affected product's existing matches within the update transaction.
+- Users can manually recheck after adding or editing products.
+- Product deletion removes related matches and receipt associations through foreign key cascades.
+
+### Analytics and Dashboard
+
+- Analytics reads current saved products and matches from the database.
+- Analytics refreshes when the page loads.
+- Dashboard reuses existing endpoints.
+- Account deletion uses existing cascades and leaves shared CPSC recall data intact.
+
+### Project Scope
+
+The application focuses on CPSC recall data, manual recall checks, in-app alerts, and AI-assisted receipt scanning.
+
+Scheduled recall checks, automatic recall synchronization, email notifications, custom machine learning, and additional recall datasets are outside the project scope.
+
+## SQL Requirements
+
+- At least six independent meaningful SQL statements connected to user interfaces.
+- Retrieval, insertion, update, and deletion operations.
+- At least three nontrivial joins and/or aggregation queries.
+- Prepared statements for application SQL.
+- At least two indexes optimizing at least two queries.
+
+| Member | SQL Responsibilities |
+| --- | --- |
+| 1 | Registration, authentication, profile retrieval/update, password change, account deletion |
+| 2 | Inventory CRUD/filtering, stale match deletion, joined statistics, COUNT DISTINCT, GROUP BY brand |
+| 3 | Recall search across related tables, recall details, associated records |
+| 4 | Receipt insertion/status updates, product insertion, receipt associations, receipt history joins |
+| 5 | Recall matching, match insertion, joined alerts, status updates, stale match deletion |
+
+### Query Documentation
+
+All members contribute their implemented retrieval and modification statements to `queries.sql`.
+
+Each statement includes a comment explaining its purpose and associated UI URL.
+
+```sql
+-- Purpose: Retrieve products owned by the authenticated user.
+-- UI path: /inventory
+SELECT user_product_id, product_name, brand,
+       model_number, upc, added_at
+FROM User_Products
+WHERE user_id = ?;
+```
+
+### Seed Data
+
+Member 3 prepares realistic CPSC recall data using `database/data/cpsc_recalls.json`.
+
+- SQL INSERT statements are stored in `database/seeds/data.sql`.
+- At least one table must contain more than 1,000 meaningful records.
+- Data sources and generation methods are documented in `datasource.txt`.
+- Demonstration data includes realistic users and inventory.
+
+### Performance Indexes
+
+| Member | Target Query | Candidate Index |
 | --- | --- | --- |
-| `/` | Dashboard | Shared |
-| `/login` | Login | Member 1 |
-| `/register` | Registration | Member 1 |
-| `/profile` | Profile | Member 1 |
-| `/inventory` | Inventory | Member 2 |
-| `/analytics` | Analytics | Member 2 |
-| `/recalls` | Recall browsing | Member 3 |
-| `/recalls/:id` | Recall details | Member 3 |
-| `/receipts/scan` | Receipt scanner | Member 4 |
-| `/receipts` | Receipt history | Member 4 |
-| `/alerts` | Recall matches | Member 5 |
+| 3 | Recall date filtering | `Recalls(recall_date)` |
+| 5 | Exact UPC matching | `Recall_UPCs(upc)` |
 
-React Router is used for client-side routing. Client-side JavaScript libraries are permitted under the course requirements.
+Candidate indexes may change based on performance measurements.
 
-- `main.tsx` initializes `BrowserRouter`.
-- `App.tsx` defines the application routes.
-- `Layout.tsx` provides the shared application layout and renders nested pages using `Outlet`.
-- `Navbar.tsx` provides the shared application header.
-- `Sidebar.tsx` uses `NavLink` for navigation and active-link highlighting.
-- Login and registration pages are rendered outside the shared application layout.
-- Invalid routes display a Page Not Found message.
+Performance testing uses a populated database, identical query parameters, repeated execution time measurements before and after indexing, and EXPLAIN or EXPLAIN ANALYZE.
 
-All planned routes currently have placeholder pages. Feature-specific functionality will be implemented by the responsible team members.
+Finalized indexes are added to `ddl.sql` after baseline measurements.
 
-Authentication and protected routes have not yet been implemented. Coordinate their implementation with Member 1.
+Members 3 and 5 document index creation statements, affected queries, and measured execution times before and after indexing in `perf.txt`.
 
-Use regular CSS for styling. Global styles and shared CSS variables are defined in `index.css`, while shared layout styles are defined in `styles/layout.css`.
+## Git Workflow
 
-Use consistent forms, buttons, tables, and loading, empty, and error states when implementing individual features. Coordinate major changes to shared components and styles with the team.
+- Develop assigned features on their respective feature branches.
+- Keep branches updated with main.
+- Use focused commits and test functionality before merging.
+- Coordinate changes to shared files, schema, routes, API contracts, and services.
+- Exclude `.env`, real credentials, API keys, dependency directories, and build output from commits.
 
-## Team Responsibilities
+## Current Project Status
 
-| Member | Feature | Coordination |
-| --- | --- | --- |
-| 1 | Authentication and user management | Session contract, security documentation |
-| 2 | Product inventory and analytics | Product CRUD, search/filter, ownership, SQL aggregation |
-| 3 | Recall data | CPSC data import, recall browsing, seed SQL, index testing |
-| 4 | Receipt scanning | Gemini integration, receipt processing, inventory insertion |
-| 5 | Recall matching | Matching and alerts, match refresh behavior, index testing |
+The database schema, backend JDBC connection, frontend connectivity, shared layout, navigation, and placeholder routes are implemented and verified locally.
 
-Members 2, 4, and 5 should coordinate product insertion and recall-match refresh behavior. Members 3 and 5 should coordinate index selection and performance measurements. Final endpoint contracts and status values for receipts and matches remain pending.
+Individual feature implementation and database population are pending. The API contracts and integration conventions above define the planned implementation.
 
-## Git Workflow (Proposed)
+## Assignment and Submission
 
-1. Finalize and review the shared foundation before branching into individual features.
-2. Pull the latest agreed integration branch and verify local setup.
-3. Create a feature branch for your assigned work:
+- Refer to the official assignment requirements and submission checklist on eLC.
+- Complete all required documentation, SQL files, working code, and signed contribution form.
+- Record a demo video with a populated database, application compilation and startup, all interfaces, and participation from every team member.
+- Prepare the required `readme.txt` separately from this development `README.md`.
 
-   - `feature/authentication`
-   - `feature/inventory-analytics`
-   - `feature/recall-data`
-   - `feature/receipt-scanner`
-   - `feature/recall-matching`
+## External Libraries
 
-4. Make focused commits and coordinate changes to shared files, schema, routes, and API contracts.
-5. Test your changes and submit them for team review before merging into the agreed integration branch.
+Permitted libraries include built-in Java libraries, client-side JavaScript libraries, Spring Boot, and libraries included in the original Project 2 starter code.
 
-Do not commit real credentials, `.env`, generated build output, or dependency directories. Check `git status` before committing.
-
-## Remaining Shared Foundation Tasks
-
-- [x] Implement and test the database DDL locally.
-- [x] Verify backend startup and JDBC connectivity.
-- [x] Verify frontend, backend, and database connectivity.
-- [x] Select and install the routing library.
-- [x] Implement shared frontend layout and styling.
-- [x] Create placeholder pages and configure routes.
-- [x] Verify navigation and responsive behavior.
-- [x] Pass frontend production build and lint checks.
-- [ ] Finalize the ER diagram and compare it with `schema.md` and `ddl.sql`.
-- [ ] Finalize `db_design.pdf` and confirm preliminary documentation requirements.
-- [ ] Review and agree on the proposed development conventions.
-- [ ] Finalize receipt and match status values, API contracts, and shared authentication behavior.
-- [ ] Commit the shared frontend foundation.
-- [ ] Commit the database connection test.
-- [ ] Commit the development guide.
-- [ ] Commit the reviewed DDL.
-- [ ] Have all five members verify their local setup before individual development.
-
-## Course Submission Documentation
-
-This README is a development guide, not a replacement for the required submission `readme.txt`. Keep the required design documents, SQL scripts, data source documentation, query documentation, performance measurements, security documentation, contribution information, and demo materials aligned with the official assignment instructions.
+The Gemini integration uses Java HttpClient rather than a separate Gemini SDK.
