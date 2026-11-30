@@ -91,7 +91,6 @@ Database definitions:
 | Users | User accounts |
 | User_Products | Owned products |
 | Receipts | Receipt upload records |
-| Receipt_Products | Receipt-product associations |
 | Recalls | Official recall records |
 | Recall_Products | Recalled products |
 | Manufacturers | Manufacturer information |
@@ -293,7 +292,7 @@ Analytics response:
 - Missing brands are displayed as Unknown.
 - Empty inventories return zero counts and empty arrays.
 - Search q covers product names, brands, model numbers, and UPCs.
-- PUT replaces all editable product fields.
+- PUT replaces all editable product fields without changing receipt_id.
 
 ### Member 3 — Recall Data and Search
 
@@ -367,7 +366,8 @@ Confirmation request:
 - Unconfirmed extraction results remain in frontend memory; lost results require rescanning.
 - Confirmation requires a PROCESSED receipt and at least one valid product.
 - Each receipt can only be confirmed once.
-- Product insertion, receipt associations, and receipt status updates occur in one transaction.
+- Product insertion with receipt_id and receipt status updates occur in one transaction.
+- Receipt details retrieve associated products directly from User_Products using receipt_id.
 
 ### Member 5 — Recall Matching and Alerts
 
@@ -483,12 +483,13 @@ Member 1 documents implemented password security in `security.txt`.
 
 - Members 2 and 4 share product fields and validation.
 - Both features save products to `User_Products`.
-- Receipt-confirmed products are associated through `Receipt_Products`.
-- Manual products do not require receipt associations.
+- Receipt-confirmed products store the associated receipt_id in `User_Products`.
+- Manually added products have a NULL receipt_id.
 - Product insertion functionality is shared where appropriate.
 - Related operations use shared JDBC transactions rather than internal HTTP calls.
 - Products are not automatically merged based on matching names or identifiers.
 - Receipt-confirmed products appear in Inventory and can be edited or deleted.
+- Deleting a receipt sets associated receipt_id values to NULL without deleting inventory products.
 
 ### Recall Data and Matching
 
@@ -498,7 +499,7 @@ Member 1 documents implemented password security in `security.txt`.
 - Adding products does not automatically trigger matching.
 - Editing productName, brand, modelNumber, or upc clears the affected product's existing matches within the update transaction.
 - Users can manually recheck after adding or editing products.
-- Product deletion removes related matches and receipt associations through foreign key cascades.
+- Product deletion removes related matches through foreign key cascades.
 
 ### Analytics and Dashboard
 
@@ -526,7 +527,7 @@ Scheduled recall checks, automatic recall synchronization, email notifications, 
 | 1 | Registration, authentication, profile retrieval/update, password change, account deletion |
 | 2 | Inventory CRUD/filtering, stale match deletion, joined statistics, COUNT DISTINCT, GROUP BY brand |
 | 3 | Recall search across related tables, recall details, associated records |
-| 4 | Receipt insertion/status updates, product insertion, receipt associations, receipt history joins |
+| 4 | Receipt insertion/status updates, product insertion with receipt_id, receipt history joins |
 | 5 | Recall matching, match insertion, joined alerts, status updates, stale match deletion |
 
 ### Query Documentation
@@ -578,13 +579,13 @@ Members 3 and 5 document index creation statements, affected queries, and measur
 
 ## Current Project Status
 
-The database schema, backend JDBC connection, frontend connectivity, shared layout, navigation, and placeholder routes are implemented and verified locally.
+The backend JDBC connection, frontend connectivity, shared layout, navigation, and placeholder routes are implemented and verified locally. The database schema has been updated to 11 tables and requires local migration and verification.
 
 Individual feature implementation and database population are pending. The API contracts and integration conventions above define the planned implementation.
 
 ## Assignment and Submission
 
-- Refer to the official assignment requirements and submission checklist on eLC.
+- Refer to the official assignment requirements and submission checklist.
 - Complete all required documentation, SQL files, working code, and signed contribution form.
 - Record a demo video with a populated database, application compilation and startup, all interfaces, and participation from every team member.
 - Prepare the required `readme.txt` separately from this development `README.md`.

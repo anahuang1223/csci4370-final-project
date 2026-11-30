@@ -12,18 +12,6 @@ create table Users (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- User Products
-create table User_Products (
-    user_product_id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT NOT NULL,
-    product_name VARCHAR(500) NOT NULL,
-    brand VARCHAR(255),
-    model_number VARCHAR(255),
-    upc VARCHAR(32),
-    added_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) references Users(user_id) on delete cascade
-);
-
 -- Receipts
 create table Receipts (
     receipt_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -35,14 +23,21 @@ create table Receipts (
     FOREIGN KEY (user_id) references Users(user_id) on delete cascade
 );
 
--- Receipt Products
--- A product can have at most one receipt. Deleting a receipt preserves inventory.
+-- User Products
+-- Manually added products have a NULL receipt_id.
+-- Deleting a receipt preserves inventory.
 -- The service must verify that the receipt and product have the same owner.
-create table Receipt_Products (
-    user_product_id INT PRIMARY KEY,
-    receipt_id INT NOT NULL,
-    FOREIGN KEY (user_product_id) references User_Products(user_product_id) on delete cascade,
-    FOREIGN KEY (receipt_id) references Receipts(receipt_id) on delete cascade
+create table User_Products (
+    user_product_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    product_name VARCHAR(500) NOT NULL,
+    brand VARCHAR(255),
+    model_number VARCHAR(255),
+    upc VARCHAR(32),
+    added_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    receipt_id INT,
+    FOREIGN KEY (user_id) references Users(user_id) on delete cascade,
+    FOREIGN KEY (receipt_id) references Receipts(receipt_id) on delete set null
 );
 
 -- Recalls
