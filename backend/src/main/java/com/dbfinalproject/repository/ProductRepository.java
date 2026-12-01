@@ -29,8 +29,8 @@ public class ProductRepository {
      * with optional search and brand filtering.
      *
      * @param userId the ID of the user who owns the products
-     * @param q      optional search term
-     * @param brand  optional brand filter
+     * @param q optional search term
+     * @param brand optional brand filter
      * @return a list of matching product records
      * @throws SQLException if a database access error occurs
      */
@@ -48,7 +48,7 @@ public class ProductRepository {
         boolean hasSearch = q != null && !q.isBlank();
         boolean hasBrand = brand != null && !brand.isBlank();
 
-        // If there are search and brand filters, we add more to the query:
+        // If there are search and brand filters, we add them to the query:
         
         if (hasSearch) {
             sql.append(
@@ -121,7 +121,7 @@ public class ProductRepository {
     /**
      * Retrieves a specific product belonging to a particular user.
      *
-     * @param userId        the ID of the user who owns the product
+     * @param userId the ID of the user who owns the product
      * @param userProductId the ID of the requested product
      * @return the product record, or null if not found
      * @throws SQLException if a database access error occurs
@@ -157,16 +157,15 @@ public class ProductRepository {
     /**
      * Creates a new manually added product for a particular user.
      *
-     * @param userId      the ID of the user who owns the product
+     * @param userId the ID of the user who owns the product
      * @param productName the name of the product
-     * @param brand       optional product brand
+     * @param brand optional product brand
      * @param modelNumber optional product model number
-     * @param upc         optional product UPC
+     * @param upc optional product UPC
      * @return the generated product ID
      * @throws SQLException if a database access error occurs
      */
-    public int createProduct(int userId, String productName, String brand, String modelNumber, String upc)
-            throws SQLException {
+    public int createProduct(int userId, String productName, String brand, String modelNumber, String upc) throws SQLException {
 
         // Query: Creates a new user product (manually)
         String sql = 
@@ -205,12 +204,12 @@ public class ProductRepository {
      * Updates a product belonging to a particular user and
      * clears existing recall matches if its attributes change.
      *
-     * @param userId        the ID of the user who owns the product
+     * @param userId the ID of the user who owns the product
      * @param userProductId the ID of the product to update
-     * @param productName   the updated product name
-     * @param brand         the updated product brand
-     * @param modelNumber   the updated model number
-     * @param upc           the updated UPC
+     * @param productName the updated product name
+     * @param brand the updated product brand
+     * @param modelNumber the updated model number
+     * @param upc the updated UPC
      * @return true if the product exists and is owned by the user
      * @throws SQLException if a database access error occurs
      */
@@ -246,7 +245,7 @@ public class ProductRepository {
             connection.setAutoCommit(false);
 
             try {
-                Map<String, Object> existingProduct;
+                Map<String, Object> productToUpdate;
 
                 // Retrieves and locks the existing product.
                 try (PreparedStatement statement = connection.prepareStatement(selectSql)) {
@@ -262,15 +261,15 @@ public class ProductRepository {
                             return false;
                         }
 
-                        existingProduct = mapProduct(resultSet);
+                        productToUpdate = mapProduct(resultSet);
                     }
                 }
 
                 // Determines whether any editable attributes changed
-                boolean hasChanges = !Objects.equals(existingProduct.get("productName"), productName)
-                    || !Objects.equals(existingProduct.get("brand"), brand)
-                    || !Objects.equals(existingProduct.get("modelNumber"), modelNumber)
-                    || !Objects.equals(existingProduct.get("upc"), upc);
+                boolean hasChanges = !Objects.equals(productToUpdate.get("productName"), productName)
+                    || !Objects.equals(productToUpdate.get("brand"), brand)
+                    || !Objects.equals(productToUpdate.get("modelNumber"), modelNumber)
+                    || !Objects.equals(productToUpdate.get("upc"), upc);
 
                 if (hasChanges) {
 

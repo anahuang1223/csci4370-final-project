@@ -18,12 +18,12 @@ public class ProductService {
     }
 
     /**
-     * Validates and normalizes a required string attribute.
+     * Validates and strips a required string attribute.
      *
-     * @param value     the attribute value
+     * @param value the attribute value
      * @param fieldName the name of the attribute
      * @param maxLength the maximum allowed length
-     * @return the normalized attribute value
+     * @return the stripped attribute value
      * @throws IllegalArgumentException if the value is invalid
      */
     private String validateRequiredString(String value, String fieldName, int maxLength) {
@@ -34,23 +34,23 @@ public class ProductService {
         }
 
         // Removes whitespace
-        String normalizedValue = value.strip();
+        String strippedValue = value.strip();
 
         // Rejects values exceeding the max allowed length
-        if (normalizedValue.length() > maxLength) {
+        if (strippedValue.length() > maxLength) {
             throw new IllegalArgumentException(fieldName + " cannot exceed " + maxLength + " characters.");
         }
 
-        return normalizedValue;
+        return strippedValue;
     }
 
     /**
-     * Validates and normalizes an optional string attribute.
+     * Validates and strips an optional string attribute.
      *
-     * @param value     the attribute value
+     * @param value the attribute value
      * @param fieldName the name of the attribute
      * @param maxLength the maximum allowed length
-     * @return the normalized attribute value, or null if blank
+     * @return the stripped attribute value, or null if blank
      * @throws IllegalArgumentException if the value is invalid
      */
     private String validateOptionalString(String value, String fieldName, int maxLength) {
@@ -61,14 +61,14 @@ public class ProductService {
         }
 
         // Removes whitespace
-        String normalizedValue = value.strip();
+        String strippedValue = value.strip();
 
         // Rejects values exceeding the max allowed length
-        if (normalizedValue.length() > maxLength) {
+        if (strippedValue.length() > maxLength) {
             throw new IllegalArgumentException(fieldName + " cannot exceed " + maxLength + " characters.");
         }
 
-        return normalizedValue;
+        return strippedValue;
     }
 
     /**
