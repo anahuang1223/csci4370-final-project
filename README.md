@@ -1,7 +1,25 @@
-
 # DBFinalProject — AI-Powered Product Safety Monitoring
 
 CSCI 4370 Database Management Final Project
+
+## Important Deadlines
+
+- Development deadline: Saturday, December 5, 2026 @ 11:59 PM EST
+- Final integration and testing: Sunday, December 6, 2026,
+  before the demo recording
+- Demo video recording: Sunday, December 6, 2026,
+  tentatively between 6:00 PM and 9:00 PM EST
+  (exact start time TBD)
+- Official submission deadline: Wednesday, December 9,
+  2026, at 6:30 PM EST
+
+All team members should complete, test, and push their assigned
+features to GitHub before December 6. The application must be fully
+integrated, populated with data, and working before
+the demo recording.
+
+The official submission deadline is a hard deadline.
+No late submissions or extensions will be accepted.
 
 ## Project Overview
 
@@ -40,7 +58,9 @@ DBFinalProject/
 │   └── data/
 │       └── cpsc_recalls.json
 ├── docs/
-│   ├── diagrams/
+│   ├── ER_Model_Product_Recall.png
+│   ├── db_design.pdf
+│   ├── prelim.pdf
 │   └── schema.md
 ├── docker-compose.yml
 ├── datasource.txt
@@ -553,6 +573,7 @@ Member 3 prepares realistic CPSC recall data using `database/data/cpsc_recalls.j
 - At least one table must contain more than 1,000 meaningful records.
 - Data sources and generation methods are documented in `datasource.txt`.
 - Demonstration data includes realistic users and inventory.
+- Members 1 and 3 coordinate at least three working demonstration accounts with securely hashed passwords; include their login credentials in the final `readme.txt`.
 
 ### Performance Indexes
 
@@ -579,19 +600,67 @@ Members 3 and 5 document index creation statements, affected queries, and measur
 
 ## Current Project Status
 
-The backend JDBC connection, frontend connectivity, shared layout, navigation, and placeholder routes are implemented and verified locally. The database schema has been updated to 11 tables and requires local migration and verification.
+The backend JDBC connection, frontend connectivity, shared layout, navigation, and placeholder routes are implemented and verified locally. The database schema has been updated to 11 tables. The updated schema has been imported and verified on Member 2's local environment. Both backend tests passed on December 1, 2026. Other members should verify their local setup.
 
 Individual feature implementation and database population are pending. The API contracts and integration conventions above define the planned implementation.
 
 ## Assignment and Submission
 
-- Refer to the official assignment requirements and submission checklist.
-- Complete all required documentation, SQL files, working code, and signed contribution form.
-- Record a demo video with a populated database, application compilation and startup, all interfaces, and participation from every team member.
-- Prepare the required `readme.txt` separately from this development `README.md`.
+The official assignment instructions take precedence over this development guide. Check the exact deadline and time on eLC; no late submissions or extensions are permitted.
+
+### Implementation Requirements
+
+- [x] Preliminary report completed: title, problem/domain, proposed solution and interfaces, preliminary ER diagram, and technologies.
+- [x] Real-world application topic and database design documented.
+- [x] ER model with at least five meaningful entity sets, relationships, ER-to-table conversion and constraints.
+- [x] Wide relation, functional dependencies, 3NF or BCNF normalization steps, final relations, and justification of the chosen schema documented in `db_design.pdf` (team to verify final correctness).
+- [x] Java/Spring Boot Maven foundation, Docker MySQL schema and JDBC connectivity tested locally.
+- [ ] At least four distinct meaningful interfaces whose primary content comes from MySQL; login and registration do not count.
+- [ ] At least six independent meaningful SQL statements covering retrieval, insertion, update and deletion, connected to UI features.
+- [ ] At least three non-trivial join and/or aggregation queries.
+- [ ] Prepared statements for application SQL.
+- [ ] At least two indexes optimizing at least two queries, with before/after timings on populated data.
+- [ ] Signup, login and secure password storage.
+- [ ] Realistic demonstration data, with more than 1,000 rows in at least one table.
+- [ ] Working, integrated web application; verify that it compiles and runs.
+
+AI integration is strongly encouraged, not mandatory; Gemini receipt scanning is the team's planned integration. The professor permits AI for application development, research and documentation.
+
+### Submission Checklist
+
+| Required deliverable | Responsibility | Current status / action |
+| --- | --- | --- |
+| `prelim.pdf` | Team | Completed; save in `docs/` and include in final submission |
+| `db_design.pdf` | Team | Present in `docs/`; verify final version |
+| `ddl.sql` | Team; Members 3 and 5 add measured indexes | Present; update if needed |
+| `data.sql` | Member 3, coordinate with Member 1 | Populate realistic data and three demo accounts |
+| `datasource.txt` | Member 3 / team | Present; document actual source and generation methods |
+| `queries.sql` | All members | Include every implemented retrieval/modification query, purpose comment and UI URL path |
+| `perf.txt` | Members 3 and 5 | Index creation statements, affected queries, execution times before and after indexing on populated data |
+| `security.txt` | Member 1 | Describe implemented secure password storage |
+| Demo video | All members | Compile/start, populated database, every UI and fulfilled requirement; every member narrates and introduces themselves |
+| Working web app code | All members | Integrate and test all features |
+| `readme.txt` | Team | Prepare separately from this README |
+| Signed group member contribution form | All members | Obtain form on eLC and collect every signature |
+
+### Final readme.txt
+
+Include group name, all team member names, individual contributions under each name, all technologies and third-party libraries, applicable instructor permission email titles, database name, JDBC database username and password, and three working test username/password pairs from demo data. Because this application logs in by email, provide the corresponding login email for each account. Include compilation and startup commands and URLs. Use only local/demo credentials, never personal passwords or API keys.
+
+### Demo and Final Verification
+
+- [ ] Merge and test all feature branches; integrate dashboard with real database data.
+- [ ] Test cross-feature behavior, ownership checks, authentication and security.
+- [ ] Verify row counts, demo accounts, all SQL documentation and performance measurements.
+- [ ] Test compilation, database setup and application startup from a fresh clone or clean submission copy.
+- [ ] Record a narrated demo with populated data, compilation/startup, every developed interface and all fulfilled requirements. Each member must participate and state their name before speaking. The video is worth up to 20% of the grade and will be published on eLC; avoid exposing private credentials.
+- [ ] Confirm all 12 deliverables and required library approvals; collect signed contribution form.
+- [ ] Check exact eLC deadline, package all deliverables in a ZIP, submit, redownload and verify that all files are present, uncorrupted and executable.
+
+Projects that do not compile, cannot be executed, or fail to adhere to the required structure and instructions will receive a grade of zero. The signed contribution form is required to earn points. 
 
 ## External Libraries
 
-Permitted libraries include built-in Java libraries, client-side JavaScript libraries, Spring Boot, and libraries included in the original Project 2 starter code.
+Permitted without explicit prior permission: built-in Java libraries, client-side JavaScript libraries, Spring Boot, and libraries included in the original Project 2 starter code.
 
-The Gemini integration uses Java HttpClient rather than a separate Gemini SDK.
+For other external libraries, check licensing restrictions and obtain written instructor permission before use. Include the group ID in the permission email title and list the library and email title in the final `readme.txt`. Verify whether Spring Security Crypto and MySQL Connector/J are covered by the exemptions or Project 2 starter dependencies; do not assume permission has been granted. The Gemini integration uses Java HttpClient rather than a separate Gemini SDK.
