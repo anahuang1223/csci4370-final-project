@@ -48,7 +48,8 @@ public class ProductRepository {
         boolean hasSearch = q != null && !q.isBlank();
         boolean hasBrand = brand != null && !brand.isBlank();
 
-        // If there is search and brand filters, we add more to the query:
+        // If there are search and brand filters, we add more to the query:
+        
         if (hasSearch) {
             sql.append(
             """
@@ -65,8 +66,7 @@ public class ProductRepository {
 
         List<Map<String, Object>> products = new ArrayList<>();
 
-        try (Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql.toString())) {
+        try (Connection connection = dataSource.getConnection(); PreparedStatement statement = connection.prepareStatement(sql.toString())) {
 
             int parameterIndex = 1;
 
@@ -128,6 +128,7 @@ public class ProductRepository {
      */
     public Map<String, Object> findProductById(int userId, int userProductId) throws SQLException {
 
+        // Query: Selects a specific product belonging to a specific user
         String sql = 
         """
         select user_product_id, product_name, brand, model_number, upc, added_at
@@ -136,12 +137,12 @@ public class ProductRepository {
         and user_id = ?;
         """;
 
-        try (Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (Connection connection = dataSource.getConnection(); PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setInt(1, userProductId);
             statement.setInt(2, userId);
-
+            
+            // Executes query
             try (ResultSet resultSet = statement.executeQuery()) {
 
                 if (resultSet.next()) {
@@ -174,15 +175,15 @@ public class ProductRepository {
         values (?, ?, ?, ?, ?);
         """;
 
-        try (Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (Connection connection = dataSource.getConnection(); PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
             statement.setInt(1, userId);
             statement.setString(2, productName);
             statement.setString(3, brand);
             statement.setString(4, modelNumber);
             statement.setString(5, upc);
-
+            
+            // Executes query
             int rowsInserted = statement.executeUpdate();
 
             if (rowsInserted != 1) {
@@ -215,7 +216,7 @@ public class ProductRepository {
      */
     public boolean updateProduct(int userId, int userProductId, String productName, String brand, String modelNumber, String upc) throws SQLException {
         
-        // Query: Selects user_product to be updated
+        // Query: Selects user_product and locks it to be updated
         String selectSql = 
         """
         select user_product_id, product_name, brand, model_number, upc, added_at
@@ -234,12 +235,14 @@ public class ProductRepository {
         and user_id = ?;
         """;
         
-        // Query: Deletes any existing recall matches associated with the  user_product
+        // Query: Deletes existing recall matches associated with the user_product
         String deleteMatchesSql = "delete from Recall_Matches where user_product_id = ?;";
         
 
         try (Connection connection = dataSource.getConnection()) {
 
+            // Begins a transaction so the product update and recall match
+            // deletion are performed atomically.
             connection.setAutoCommit(false);
 
             try {
@@ -251,6 +254,7 @@ public class ProductRepository {
                     statement.setInt(1, userProductId);
                     statement.setInt(2, userId);
 
+                    // Executes query
                     try (ResultSet resultSet = statement.executeQuery()) {
 
                         if (!resultSet.next()) {
@@ -262,7 +266,7 @@ public class ProductRepository {
                     }
                 }
 
-                // Determines whether any attributes changed
+                // Determines whether any editable attributes changed
                 boolean hasChanges = !Objects.equals(existingProduct.get("productName"), productName)
                     || !Objects.equals(existingProduct.get("brand"), brand)
                     || !Objects.equals(existingProduct.get("modelNumber"), modelNumber)
@@ -288,11 +292,12 @@ public class ProductRepository {
                         statement.executeUpdate();
                     }
                 }
-
+                // Commits the transaction after all operations succeed.
                 connection.commit();
                 return true;
 
             } catch (SQLException | RuntimeException e) {
+                // Rolls back the transaction if an error occurs.
                 connection.rollback();
                 throw e;
             }
@@ -322,7 +327,8 @@ public class ProductRepository {
 
             statement.setInt(1, userProductId);
             statement.setInt(2, userId);
-
+            
+            // Executes delete query
             int rowsDeleted = statement.executeUpdate();
 
             return rowsDeleted == 1;
