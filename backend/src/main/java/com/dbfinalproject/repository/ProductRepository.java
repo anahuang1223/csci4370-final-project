@@ -56,7 +56,8 @@ public class ProductRepository {
         if (hasBrand) {
             sql.append(" and brand = ?");
         }
-
+        
+        // ordered by most recent products first
         sql.append(" order by added_at desc, user_product_id desc;");
 
         List<Map<String, Object>> products = new ArrayList<>();
