@@ -19,12 +19,6 @@ public class ProductService {
 
     /**
      * Validates and strips a required string attribute.
-     *
-     * @param value the attribute value
-     * @param fieldName the name of the attribute
-     * @param maxLength the maximum allowed length
-     * @return the stripped attribute value
-     * @throws IllegalArgumentException if the value is invalid
      */
     private String validateRequiredString(String value, String fieldName, int maxLength) {
 
@@ -46,12 +40,6 @@ public class ProductService {
 
     /**
      * Validates and strips an optional string attribute.
-     *
-     * @param value the attribute value
-     * @param fieldName the name of the attribute
-     * @param maxLength the maximum allowed length
-     * @return the stripped attribute value, or null if blank
-     * @throws IllegalArgumentException if the value is invalid
      */
     private String validateOptionalString(String value, String fieldName, int maxLength) {
 
@@ -74,12 +62,6 @@ public class ProductService {
     /**
      * Retrieves all products belonging to a user, with optional
      * search and brand filters.
-     *
-     * @param userId the user's ID
-     * @param q the optional search query
-     * @param brand the optional brand filter
-     * @return a list of matching products
-     * @throws SQLException if a database access error occurs
      */
     public List<Map<String, Object>> getAllProducts(int userId, String q, String brand) throws SQLException {
         return productRepository.findAllProducts(userId, q, brand);
@@ -87,11 +69,6 @@ public class ProductService {
 
     /**
      * Retrieves a specific product belonging to a user.
-     *
-     * @param userId the user's ID
-     * @param userProductId the product's ID
-     * @return the product, or null if not found or not owned by the user
-     * @throws SQLException if a database access error occurs
      */
     public Map<String, Object> getProductById(int userId, int userProductId) throws SQLException {
         return productRepository.findProductById(userId, userProductId);
@@ -99,15 +76,6 @@ public class ProductService {
 
     /**
      * Creates a new product belonging to a user.
-     *
-     * @param userId the user's ID
-     * @param productName the product's name
-     * @param brand the optional brand
-     * @param modelNumber the optional model number
-     * @param upc the optional UPC
-     * @return the newly created product
-     * @throws IllegalArgumentException if an attribute is invalid
-     * @throws SQLException if a database access error occurs
      */
     public Map<String, Object> createProduct(int userId, String productName, String brand, String modelNumber, String upc) throws SQLException {
 
@@ -132,16 +100,6 @@ public class ProductService {
 
     /**
      * Updates an existing product belonging to a user.
-     *
-     * @param userId the user's ID
-     * @param userProductId the product's ID
-     * @param productName the updated product name
-     * @param brand the optional updated brand
-     * @param modelNumber the optional updated model number
-     * @param upc the optional updated UPC
-     * @return the updated product, or null if not found or not owned by the user
-     * @throws IllegalArgumentException if an attribute is invalid
-     * @throws SQLException if a database access error occurs
      */
     public Map<String, Object> updateProduct(int userId, int userProductId, String productName, String brand, String modelNumber, String upc) throws SQLException {
 
@@ -165,11 +123,6 @@ public class ProductService {
 
     /**
      * Deletes an existing product belonging to a user.
-     *
-     * @param userId the user's ID
-     * @param userProductId the product's ID
-     * @return true if deleted, or false if not found or not owned by the user
-     * @throws SQLException if a database access error occurs
      */
     public boolean deleteProduct(int userId, int userProductId) throws SQLException {
         return productRepository.deleteProduct(userId, userProductId);

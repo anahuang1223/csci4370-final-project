@@ -2,20 +2,21 @@ package com.dbfinalproject.controller;
 
 import com.dbfinalproject.service.ProductService;
 
-import jakarta.servlet.http.HttpSession;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
+
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-
+import jakarta.servlet.http.HttpSession;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
@@ -36,7 +37,7 @@ public class ProductController {
      *
      * @throws ResponseStatusException if the user is not authenticated
      */
-    private int getAuthenticatedUserId(HttpSession session) {
+    private int getUserId(HttpSession session) {
 
         // Retrieves the user ID stored in the session
         Object userId = session.getAttribute("userId");
@@ -54,7 +55,7 @@ public class ProductController {
      *
      * @throws ResponseStatusException if the attribute is not a string
      */
-    private String getStringAttribute(Map<String, Object> requestBody, String attributeName) {
+    private String getStringAttr(Map<String, Object> requestBody, String attributeName) {
 
         Object value = requestBody.get(attributeName);
 
@@ -65,8 +66,7 @@ public class ProductController {
 
         // Rejects attributes that aren't strings
         if (!(value instanceof String)) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, attributeName + " must be a string.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, attributeName + " must be a string.");
         }
 
         return (String) value;
@@ -83,7 +83,7 @@ public class ProductController {
         @RequestParam(value = "q", required = false) String q, @RequestParam(value = "brand", required = false) String brand) throws SQLException {
 
         // Retrieves the current user's ID
-        int userId = getAuthenticatedUserId(session);
+        int userId = getUserId(session);
 
         // Retrieves the user's products
         return productService.getAllProducts(userId, q, brand);
@@ -99,7 +99,7 @@ public class ProductController {
     public Map<String, Object> getProductById(HttpSession session, @PathVariable("id") int userProductId) throws SQLException {
 
         // Retrieves the current user's ID
-        int userId = getAuthenticatedUserId(session);
+        int userId = getUserId(session);
 
         // Retrieves the requested product
         Map<String, Object> product = productService.getProductById(userId, userProductId);
@@ -115,21 +115,19 @@ public class ProductController {
     /**
      * Creates a new product for the current user.
      *
-     * @throws SQLException if a database access error occurs
-     * @throws ResponseStatusException if a product attribute is invalid
      */
     @PostMapping
     public ResponseEntity<Map<String, Object>> createProduct(HttpSession session,
         @RequestBody Map<String, Object> requestBody) throws SQLException {
 
         // Retrieves the current user's ID
-        int userId = getAuthenticatedUserId(session);
+        int userId = getUserId(session);
 
         // Retrieves product attributes from the request body
-        String productName = getStringAttribute(requestBody, "productName");
-        String brand = getStringAttribute(requestBody, "brand");
-        String modelNumber = getStringAttribute(requestBody, "modelNumber");
-        String upc = getStringAttribute(requestBody, "upc");
+        String productName = getStringAttr(requestBody, "productName");
+        String brand = getStringAttr(requestBody, "brand");
+        String modelNumber = getStringAttr(requestBody, "modelNumber");
+        String upc = getStringAttr(requestBody, "upc");
 
         try {
 
@@ -146,22 +144,19 @@ public class ProductController {
 
     /**
      * Updates a product belonging to the current user.
-     *
-     * @throws SQLException if a database access error occurs
-     * @throws ResponseStatusException if a product attribute is invalid or the product is not found
      */
     @PutMapping("/{id}")
     public Map<String, Object> updateProduct(HttpSession session, 
         @PathVariable("id") int userProductId, @RequestBody Map<String, Object> requestBody) throws SQLException {
 
         // Retrieves the current user's ID
-        int userId = getAuthenticatedUserId(session);
+        int userId = getUserId(session);
 
         // Retrieves product attributes from the request body
-        String productName = getStringAttribute(requestBody, "productName");
-        String brand = getStringAttribute(requestBody, "brand");
-        String modelNumber = getStringAttribute(requestBody, "modelNumber");
-        String upc = getStringAttribute(requestBody, "upc");
+        String productName = getStringAttr(requestBody, "productName");
+        String brand = getStringAttr(requestBody, "brand");
+        String modelNumber = getStringAttr(requestBody, "modelNumber");
+        String upc = getStringAttr(requestBody, "upc");
 
         try {
 
@@ -183,15 +178,12 @@ public class ProductController {
 
     /**
      * Deletes a product belonging to the current user.
-     *
-     * @throws SQLException if a database access error occurs
-     * @throws ResponseStatusException if the product is not found
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteProduct(HttpSession session, @PathVariable("id") int userProductId) throws SQLException {
 
         // Retrieves the current user's ID
-        int userId = getAuthenticatedUserId(session);
+        int userId = getUserId(session);
 
         // Deletes the product
         boolean deleted = productService.deleteProduct(userId, userProductId);
