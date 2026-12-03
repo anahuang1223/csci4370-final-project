@@ -1,12 +1,13 @@
 import type { Analytics } from '../types/analytics'
 
+type ApiFetch = (url: string, options?: RequestInit) => Promise<Response>
+
 const API_URL = '/api/analytics'
 
 // Retrieves analytics statistics for the current user
-export async function getAnalytics(): Promise<Analytics> {
-    const response = await fetch(API_URL, {
-        method: 'GET',
-        credentials: 'same-origin'
+export async function getAnalytics(apiFetch: ApiFetch): Promise<Analytics> {
+    const response = await apiFetch(API_URL, {
+        method: 'GET'
     })
 
     // Handles unsuccessful responses

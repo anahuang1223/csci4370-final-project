@@ -1,5 +1,7 @@
 import type { Product, ProductInput } from '../types/product'
 
+type ApiFetch = (url: string, options?: RequestInit) => Promise<Response>
+
 const API_URL = '/api/products'
 
 /**
@@ -29,7 +31,7 @@ async function checkResponse(response: Response): Promise<void> {
  * Retrieves the current user's products with optional
  * search and brand filters.
  */
-export async function getAllProducts(q?: string, brand?: string): Promise<Product[]> {
+export async function getAllProducts(apiFetch: ApiFetch, q?: string, brand?: string): Promise<Product[]> {
 
     // Builds the optional query parameters
     const params = new URLSearchParams()
@@ -47,9 +49,8 @@ export async function getAllProducts(q?: string, brand?: string): Promise<Produc
     const url = queryString ? `${API_URL}?${queryString}` : API_URL
 
     // Retrieves the user's products
-    const response = await fetch(url, {
-        method: 'GET',
-        credentials: 'same-origin'
+    const response = await apiFetch(url, {
+        method: 'GET'
     })
 
     await checkResponse(response)
@@ -60,12 +61,11 @@ export async function getAllProducts(q?: string, brand?: string): Promise<Produc
 /**
  * Retrieves a specific product belonging to the current user.
  */
-export async function getProductById(userProductId: number): Promise<Product> {
+export async function getProductById(apiFetch: ApiFetch, userProductId: number): Promise<Product> {
 
     // Retrieves the requested product
-    const response = await fetch(`${API_URL}/${userProductId}`, {
-        method: 'GET',
-        credentials: 'same-origin'
+    const response = await apiFetch(`${API_URL}/${userProductId}`, {
+        method: 'GET'
     })
 
     await checkResponse(response)
@@ -77,16 +77,11 @@ export async function getProductById(userProductId: number): Promise<Product> {
 /**
  * Creates a new product for the current user.
  */
-export async function createProduct(product: ProductInput, csrfToken: string): Promise<Product> {
+export async function createProduct(apiFetch: ApiFetch, product: ProductInput): Promise<Product> {
 
     // Submits the new product attributes
-    const response = await fetch(API_URL, {
+    const response = await apiFetch(API_URL, {
         method: 'POST',
-        credentials: 'same-origin',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-Token': csrfToken
-        },
         body: JSON.stringify(product)
     })
 
@@ -98,16 +93,11 @@ export async function createProduct(product: ProductInput, csrfToken: string): P
 /**
  * Updates a product belonging to the current user.
  */
-export async function updateProduct(userProductId: number, product: ProductInput, csrfToken: string): Promise<Product> {
+export async function updateProduct(apiFetch: ApiFetch, userProductId: number, product: ProductInput): Promise<Product> {
 
     // Submits the updated product attributes
-    const response = await fetch(`${API_URL}/${userProductId}`, {
+    const response = await apiFetch(`${API_URL}/${userProductId}`, {
         method: 'PUT',
-        credentials: 'same-origin',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-Token': csrfToken
-        },
         body: JSON.stringify(product)
     })
 
@@ -119,15 +109,11 @@ export async function updateProduct(userProductId: number, product: ProductInput
 /**
  * Deletes a product belonging to the current user.
  */
-export async function deleteProduct(userProductId: number, csrfToken: string): Promise<void> {
+export async function deleteProduct(apiFetch: ApiFetch, userProductId: number): Promise<void> {
 
     // Deletes the requested product
-    const response = await fetch(`${API_URL}/${userProductId}`, {
-        method: 'DELETE',
-        credentials: 'same-origin',
-        headers: {
-            'X-CSRF-Token': csrfToken
-        }
+    const response = await apiFetch(`${API_URL}/${userProductId}`, {
+        method: 'DELETE'
     })
 
     await checkResponse(response)

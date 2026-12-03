@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Product, ProductInput } from '../types/product'
 import { getAllProducts, createProduct, updateProduct, deleteProduct } from '../services/productService'
+import { useAuth } from '../context/AuthContext'
 import '../styles/inventory.css'
 
 const emptyForm = { productName: '', brand: '', modelNumber: '', upc: '' }
@@ -11,20 +12,8 @@ function errorMessage(error: unknown): string {
     return error instanceof Error ? error.message : 'An unexpected error occurred.'
 }
 
-/** Retrieves a fresh CSRF token before a modifying request. */
-async function getCsrfToken(): Promise<string> {
-    const response = await fetch('/api/auth/csrf', { credentials: 'same-origin' })
-    if (!response.ok) {
-        throw new Error('Unable to obtain a security token. Please log in and try again.')
-    }
-    const data = await response.json()
-    if (typeof data.csrfToken !== 'string' || !data.csrfToken) {
-        throw new Error('The security token is unavailable.')
-    }
-    return data.csrfToken
-}
-
 function InventoryPage() {
+    const { apiFetch } = useAuth()
     const [products, setProducts] = useState<Product[]>([])
     const [brands, setBrands] = useState<string[]>([])
     const [search, setSearch] = useState('')
@@ -49,8 +38,8 @@ function InventoryPage() {
             setError('')
             try {
                 const [filtered, all] = await Promise.all([
-                    getAllProducts(q, brand),
-                    getAllProducts()
+                    getAllProducts(apiFetch, q, brand),
+                    getAllProducts(apiFetch)
                 ])
                 if (!active) return
                 setProducts(filtered)
@@ -63,7 +52,7 @@ function InventoryPage() {
         }
         void loadProducts()
         return () => { active = false }
-    }, [q, brand, refresh])
+    }, [apiFetch, q, brand, refresh])
 
     function openAddForm() {
         setEditingId(null)
@@ -98,12 +87,11 @@ function InventoryPage() {
         }
         setSaving(true)
         try {
-            const token = await getCsrfToken()
             if (editingId === null) {
-                await createProduct(input, token)
+                await createProduct(apiFetch, input)
                 setMessage('Product added successfully.')
             } else {
-                await updateProduct(editingId, input, token)
+                await updateProduct(apiFetch, editingId, input)
                 setMessage('Product updated successfully. Changed product details may require a new recall check.')
             }
             setFormOpen(false)
@@ -121,7 +109,7 @@ function InventoryPage() {
         setActionError('')
         setMessage('')
         try {
-            await deleteProduct(product.userProductId, await getCsrfToken())
+            await deleteProduct(apiFetch, product.userProductId)
             if (editingId === product.userProductId) setFormOpen(false)
             setMessage('Product deleted successfully.')
             setRefresh(value => value + 1)

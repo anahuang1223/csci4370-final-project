@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getAnalytics } from '../services/analyticsService'
 import type { Analytics } from '../types/analytics'
+import { useAuth } from '../context/AuthContext'
 import '../styles/analytics.css'
 
 function AnalyticsPage() {
+    const { apiFetch } = useAuth()
     const navigate = useNavigate()
     const [analytics, setAnalytics] = useState<Analytics | null>(null)
     const [loading, setLoading] = useState(true)
@@ -20,7 +22,7 @@ function AnalyticsPage() {
             setError('')
 
             try {
-                const data = await getAnalytics()
+                const data = await getAnalytics(apiFetch)
                 if (active) setAnalytics(data)
             } catch (err) {
                 if (active) {
@@ -37,7 +39,7 @@ function AnalyticsPage() {
         return () => {
             active = false
         }
-    }, [refresh])
+    }, [apiFetch, refresh])
 
     // Uses the largest brand count to determine the width of each bar.
     const maxBrandCount = Math.max(1, ...(analytics?.productsByBrand.map(group => group.count) ?? []))
