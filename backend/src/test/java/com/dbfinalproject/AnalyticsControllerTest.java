@@ -1,6 +1,8 @@
 package com.dbfinalproject;
 
 import com.dbfinalproject.controller.AnalyticsController;
+import com.dbfinalproject.controller.GlobalExceptionHandler;
+import com.dbfinalproject.security.SessionAuthHelper;
 import com.dbfinalproject.service.AnalyticsService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,9 +27,9 @@ public class AnalyticsControllerTest {
     @BeforeEach
     public void setUp() {
         analyticsService = mock(AnalyticsService.class);
-        mockMvc = MockMvcBuilders.standaloneSetup(new AnalyticsController(analyticsService)).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(new AnalyticsController(analyticsService, new SessionAuthHelper())).setControllerAdvice(new GlobalExceptionHandler()).build();
         session = new MockHttpSession();
-        session.setAttribute("userId", testUserId);
+        session.setAttribute(SessionAuthHelper.SESSION_USER_ID, testUserId);
     }
 
     @Test
@@ -79,7 +81,7 @@ public class AnalyticsControllerTest {
     @Test
     public void testAnalyticsUsesSessionUserId() throws Exception {
         int otherUserId = 2;
-        session.setAttribute("userId", otherUserId);
+        session.setAttribute(SessionAuthHelper.SESSION_USER_ID, otherUserId);
         when(analyticsService.getAnalytics(otherUserId)).thenReturn(Map.of(
             "totalProducts", 0,
             "matchedProducts", 0,
@@ -101,7 +103,7 @@ public class AnalyticsControllerTest {
 
     @Test
     public void testInvalidSessionUserIdType() throws Exception {
-        session.setAttribute("userId", "1");
+        session.setAttribute(SessionAuthHelper.SESSION_USER_ID, "1");
 
         mockMvc.perform(get("/api/analytics").session(session)).andExpect(status().isUnauthorized());
 

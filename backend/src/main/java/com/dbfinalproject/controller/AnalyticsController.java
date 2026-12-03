@@ -1,12 +1,11 @@
 package com.dbfinalproject.controller;
 
 import com.dbfinalproject.service.AnalyticsService;
-import org.springframework.http.HttpStatus;
+import com.dbfinalproject.security.SessionAuthHelper;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.server.ResponseStatusException;
-import jakarta.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpServletRequest;
 import java.sql.SQLException;
 
 import java.util.Map;
@@ -19,33 +18,21 @@ import java.util.Map;
 public class AnalyticsController {
 
     private final AnalyticsService analyticsService;
+    private final SessionAuthHelper sessionAuthHelper;
 
     // Constructor
-    public AnalyticsController(AnalyticsService analyticsService) {
+    public AnalyticsController(AnalyticsService analyticsService, SessionAuthHelper sessionAuthHelper) {
         this.analyticsService = analyticsService;
-    }
-
-    /**
-     * Gets the current user's ID from the session.
-     */
-    private int getUserId(HttpSession session) {
-
-        Object userId = session.getAttribute("userId");
-
-        if (!(userId instanceof Integer)) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required.");
-        }
-
-        return (Integer) userId;
+        this.sessionAuthHelper = sessionAuthHelper;
     }
 
     /**
      * Gets the analytics statistics for the current user's inventory.
      */
     @GetMapping
-    public Map<String, Object> getAnalytics(HttpSession session) throws SQLException {
+    public Map<String, Object> getAnalytics(HttpServletRequest request) throws SQLException {
 
-        int userId = getUserId(session);
+        int userId = sessionAuthHelper.requireCurrentUserId(request);
 
         return analyticsService.getAnalytics(userId);
     }

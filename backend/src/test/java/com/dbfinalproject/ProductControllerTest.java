@@ -1,6 +1,8 @@
 package com.dbfinalproject;
 
 import com.dbfinalproject.controller.ProductController;
+import com.dbfinalproject.controller.GlobalExceptionHandler;
+import com.dbfinalproject.security.SessionAuthHelper;
 import com.dbfinalproject.service.ProductService;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -37,15 +39,15 @@ class ProductControllerTest {
         // Creates a mock product service
         productService = mock(ProductService.class);
 
-        // Creates the controller using the mock service
-        ProductController productController = new ProductController(productService);
+        // Creates the controller using the mock service and shared authentication helper
+        ProductController productController = new ProductController(productService, new SessionAuthHelper());
 
         // Sets up MockMvc for testing HTTP requests
-        mockMvc = MockMvcBuilders.standaloneSetup(productController).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(productController).setControllerAdvice(new GlobalExceptionHandler()).build();
 
         // Creates a simulated authenticated session
         session = new MockHttpSession();
-        session.setAttribute("userId", testUserId);
+        session.setAttribute(SessionAuthHelper.SESSION_USER_ID, testUserId);
     }
 
     // Creates an example product response
@@ -353,7 +355,7 @@ class ProductControllerTest {
 
     @Test
     void testInvalidSessionUserIdType() throws Exception {
-        session.setAttribute("userId", "1");
+        session.setAttribute(SessionAuthHelper.SESSION_USER_ID, "1");
 
         mockMvc.perform(get("/api/products").session(session)).andExpect(status().isUnauthorized());
         verifyNoInteractions(productService);
