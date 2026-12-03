@@ -1,10 +1,10 @@
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react'
 
 export interface UserProfile {
-    user_id: number
+    userId: number
     email: string
     username: string
-    created_at: string
+    createdAt: string
 }
 
 interface AuthContextType {
@@ -32,8 +32,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             throw new Error('Failed to initialize security token.')
         }
         const data = await res.json()
-        setCsrfToken(data.csrfToken)
-        return data.csrfToken
+        setCsrfToken(data.token)
+        return data.token
     }, [])
 
     const ensureCsrfToken = useCallback(async (): Promise<string> => {
@@ -47,7 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const method = (options.method || 'GET').toUpperCase()
         const headers = new Headers(options.headers || {})
 
-        if (!headers.has('Content-Type') && options.body) {
+        if (!headers.has('Content-Type') && options.body && !(options.body instanceof FormData)) {
             headers.set('Content-Type', 'application/json')
         }
 
@@ -62,7 +62,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             credentials: 'include',
         })
 
-        // If a stale session/CSRF token caused a 403, refresh the token once and retry
         if (response.status === 403 && method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
             const freshToken = await fetchFreshCsrfToken()
             headers.set('X-CSRF-TOKEN', freshToken)
@@ -80,11 +79,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
             const res = await fetch('/api/auth/me', { credentials: 'include' })
             if (res.ok) {
-                const data = await res.json()
-                setUser(data.user)
-                if (data.csrfToken) {
-                    setCsrfToken(data.csrfToken)
-                }
+                const userData = await res.json()
+                setUser(userData)
+                await fetchFreshCsrfToken()
             } else {
                 setUser(null)
                 await fetchFreshCsrfToken()
@@ -113,12 +110,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         })
         const data = await res.json()
         if (!res.ok) {
-            throw new Error(data.error || 'Login failed.')
+            throw new Error(data.message || 'Login failed.')
         }
-        setUser(data.user)
-        if (data.csrfToken) {
-            setCsrfToken(data.csrfToken)
-        }
+        setUser(data)
+        await fetchFreshCsrfToken()
     }
 
     const register = async (email: string, password: string, confirmPassword: string, username: string) => {
@@ -128,11 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         })
         const data = await res.json()
         if (!res.ok) {
-            throw new Error(data.error || 'Registration failed.')
-        }
-        setUser(data.user)
-        if (data.csrfToken) {
-            setCsrfToken(data.csrfToken)
+            throw new Error(data.message || 'Registration failed.')
         }
     }
 

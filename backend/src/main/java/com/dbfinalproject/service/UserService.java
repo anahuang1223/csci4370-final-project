@@ -2,13 +2,16 @@ package com.dbfinalproject.service;
 
 import com.dbfinalproject.exception.ApiException;
 import com.dbfinalproject.model.User;
-import com.dbfinalproject.model.UserResponse;
 import com.dbfinalproject.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
+import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -17,6 +20,8 @@ public class UserService {
 
     private static final Pattern EMAIL_PATTERN =
         Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
+    private static final DateTimeFormatter TIMESTAMP_FORMATTER =
+        DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
 
     private final UserRepository userRepository;
     private final BCryptPasswordEncoder passwordEncoder;
@@ -26,7 +31,7 @@ public class UserService {
         this.passwordEncoder = new BCryptPasswordEncoder();
     }
 
-    public UserResponse register(String rawEmail, String rawPassword, String confirmPassword, String rawUsername)
+    public Map<String, Object> register(String rawEmail, String rawPassword, String confirmPassword, String rawUsername)
             throws SQLException {
         String email = normalizeEmail(rawEmail);
         String username = normalizeUsername(rawUsername);
@@ -35,7 +40,7 @@ public class UserService {
         validateUsername(username);
         validatePassword(rawPassword);
 
-        if (confirmPassword == null || !rawPassword.equals(confirmPassword)) {
+        if (confirmPassword != null && !rawPassword.equals(confirmPassword)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Passwords do not match.");
         }
 
@@ -48,10 +53,10 @@ public class UserService {
 
         User created = userRepository.findById(userId)
             .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to load created user."));
-        return UserResponse.fromUser(created);
+        return toUserMap(created);
     }
 
-    public UserResponse authenticate(String rawEmail, String rawPassword) throws SQLException {
+    public Map<String, Object> authenticate(String rawEmail, String rawPassword) throws SQLException {
         String email = normalizeEmail(rawEmail);
         if (email.isEmpty() || rawPassword == null || rawPassword.isEmpty()) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid email or password.");
@@ -62,16 +67,16 @@ public class UserService {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid email or password.");
         }
 
-        return UserResponse.fromUser(userOpt.get());
+        return toUserMap(userOpt.get());
     }
 
-    public UserResponse getProfile(int userId) throws SQLException {
+    public Map<String, Object> getProfile(int userId) throws SQLException {
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "User session is no longer valid."));
-        return UserResponse.fromUser(user);
+        return toUserMap(user);
     }
 
-    public UserResponse updateProfile(int userId, String rawEmail, String rawUsername) throws SQLException {
+    public Map<String, Object> updateProfile(int userId, String rawEmail, String rawUsername) throws SQLException {
         User existing = userRepository.findById(userId)
             .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "User session is no longer valid."));
 
@@ -103,7 +108,7 @@ public class UserService {
 
         User refreshed = userRepository.findById(userId)
             .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to load updated profile."));
-        return UserResponse.fromUser(refreshed);
+        return toUserMap(refreshed);
     }
 
     public void changePassword(int userId, String currentPassword, String newPassword, String confirmNewPassword)
@@ -113,7 +118,7 @@ public class UserService {
         }
         validatePassword(newPassword);
 
-        if (confirmNewPassword == null || !newPassword.equals(confirmNewPassword)) {
+        if (confirmNewPassword != null && !newPassword.equals(confirmNewPassword)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "New passwords do not match.");
         }
 
@@ -131,15 +136,15 @@ public class UserService {
         }
     }
 
-    public void deleteAccount(int userId, String currentPassword) throws SQLException {
-        if (currentPassword == null || currentPassword.isEmpty()) {
+    public void deleteAccount(int userId, String password) throws SQLException {
+        if (password == null || password.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Password confirmation is required to delete account.");
         }
 
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "User session is no longer valid."));
 
-        if (!passwordEncoder.matches(currentPassword, user.password())) {
+        if (!passwordEncoder.matches(password, user.password())) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Incorrect password.");
         }
 
@@ -147,6 +152,19 @@ public class UserService {
         if (!deleted) {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to delete account.");
         }
+    }
+
+    private Map<String, Object> toUserMap(User user) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("userId", user.userId());
+        map.put("email", user.email());
+        map.put("username", user.username());
+        if (user.createdAt() != null) {
+            map.put("createdAt", user.createdAt().format(TIMESTAMP_FORMATTER));
+        } else {
+            map.put("createdAt", null);
+        }
+        return map;
     }
 
     public String normalizeEmail(String email) {
@@ -176,8 +194,11 @@ public class UserService {
     }
 
     private void validatePassword(String password) {
-        if (password == null || password.length() < 8 || password.length() > 128) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Password must be between 8 and 128 characters.");
+        if (password == null || password.length() < 8) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Password must be at least 8 characters long.");
+        }
+        if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Password must not exceed 72 bytes.");
         }
     }
 }

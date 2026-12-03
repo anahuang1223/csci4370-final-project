@@ -16,7 +16,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleApiException(ApiException ex) {
         return ResponseEntity
             .status(ex.getStatus())
-            .body(Map.of("error", ex.getMessage()));
+            .body(Map.of("message", ex.getMessage()));
     }
 
     @ExceptionHandler(SQLException.class)
@@ -24,10 +24,10 @@ public class GlobalExceptionHandler {
         if (ex.getErrorCode() == 1062) {
             return ResponseEntity
                 .status(HttpStatus.CONFLICT)
-                .body(Map.of("error", "An account with this email already exists."));
+                .body(Map.of("message", "An account with this email already exists."));
         }
         return ResponseEntity
             .status(HttpStatus.INTERNAL_SERVER_ERROR)
-            .body(Map.of("error", "A database error occurred."));
+            .body(Map.of("message", "A database error occurred."));
     }
 }

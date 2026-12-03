@@ -1,11 +1,10 @@
 package com.dbfinalproject.controller;
 
-import com.dbfinalproject.model.UserResponse;
 import com.dbfinalproject.security.SessionAuthHelper;
 import com.dbfinalproject.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,51 +25,45 @@ public class AccountController {
         this.sessionAuthHelper = sessionAuthHelper;
     }
 
-    public record UpdateProfileRequest(
-        String email,
-        String username
-    ) {}
-
-    public record ChangePasswordRequest(
-        String currentPassword,
-        String newPassword,
-        String confirmNewPassword
-    ) {}
-
-    public record DeleteAccountRequest(
-        String currentPassword
-    ) {}
-
-    @PatchMapping
+    @PutMapping
     public Map<String, Object> updateProfile(
-            @RequestBody UpdateProfileRequest body,
+            @RequestBody Map<String, Object> body,
             HttpServletRequest request) throws SQLException {
         int userId = sessionAuthHelper.requireCurrentUserId(request);
-        UserResponse updated = userService.updateProfile(userId, body.email(), body.username());
-        return Map.of("user", updated);
+        String email = asString(body.get("email"));
+        String username = asString(body.get("username"));
+        return userService.updateProfile(userId, email, username);
     }
 
     @PutMapping("/password")
-    public Map<String, String> changePassword(
-            @RequestBody ChangePasswordRequest body,
+    public ResponseEntity<Void> changePassword(
+            @RequestBody Map<String, Object> body,
             HttpServletRequest request) throws SQLException {
         int userId = sessionAuthHelper.requireCurrentUserId(request);
-        userService.changePassword(
-            userId,
-            body.currentPassword(),
-            body.newPassword(),
-            body.confirmNewPassword()
-        );
-        return Map.of("message", "Password updated successfully.");
+        String currentPassword = asString(body.get("currentPassword"));
+        String newPassword = asString(body.get("newPassword"));
+        String confirmNewPassword = asString(body.get("confirmNewPassword"));
+
+        userService.changePassword(userId, currentPassword, newPassword, confirmNewPassword);
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping
-    public Map<String, String> deleteAccount(
-            @RequestBody DeleteAccountRequest body,
+    public ResponseEntity<Void> deleteAccount(
+            @RequestBody Map<String, Object> body,
             HttpServletRequest request) throws SQLException {
         int userId = sessionAuthHelper.requireCurrentUserId(request);
-        userService.deleteAccount(userId, body.currentPassword());
+        String password = asString(body.get("password"));
+
+        userService.deleteAccount(userId, password);
         sessionAuthHelper.invalidateSession(request);
-        return Map.of("message", "Account deleted successfully.");
+        return ResponseEntity.noContent().build();
+    }
+
+    private String asString(Object value) {
+        if (value == null) {
+            return null;
+        }
+        return value.toString();
     }
 }

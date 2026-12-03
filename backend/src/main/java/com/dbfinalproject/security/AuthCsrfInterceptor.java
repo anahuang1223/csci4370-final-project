@@ -40,7 +40,6 @@ public class AuthCsrfInterceptor implements HandlerInterceptor {
 
         String path = request.getRequestURI();
 
-        // Enforce CSRF on all state-changing requests (including login/register)
         if (!SAFE_METHODS.contains(method)) {
             if (!isValidCsrf(request)) {
                 writeJsonError(response, HttpServletResponse.SC_FORBIDDEN, "Invalid or missing CSRF token.");
@@ -52,7 +51,6 @@ public class AuthCsrfInterceptor implements HandlerInterceptor {
             return true;
         }
 
-        // Enforce authentication on all private /api/** endpoints
         if (sessionAuthHelper.getCurrentUserId(request).isEmpty()) {
             writeJsonError(response, HttpServletResponse.SC_UNAUTHORIZED, "Authentication required.");
             return false;
@@ -81,6 +79,6 @@ public class AuthCsrfInterceptor implements HandlerInterceptor {
     private void writeJsonError(HttpServletResponse response, int status, String message) throws IOException {
         response.setStatus(status);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.getWriter().write("{\"error\":\"" + message + "\"}");
+        response.getWriter().write("{\"message\":\"" + message + "\"}");
     }
 }

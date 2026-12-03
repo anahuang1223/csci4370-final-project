@@ -1,0 +1,19 @@
+DBFinalProject — Authentication & Password Security Documentation (Member 1)
+
+1. Password Hashing & Storage
+- Library: Spring Security Crypto (BCryptPasswordEncoder).
+- Algorithm: BCrypt adaptive hashing with automatic per-user random salt generation.
+- Storage: Only the salted BCrypt hash is persisted in Users.password (VARCHAR(255)). Plaintext passwords are never stored, logged, or returned in any API response or error payload.
+- Length & Validation: Passwords must be between 8 characters and 72 UTF-8 bytes (enforcing BCrypt's 72-byte input limit to prevent silent truncation).
+- Email Normalization: Emails are trimmed and lowercased prior to lookup and insertion, backed by a UNIQUE constraint on Users.email.
+
+2. Session & Cookie Security
+- Server-Side Identity: Authenticated user IDs are stored in server-side HttpSession (USER_ID attribute) rather than browser storage or client-supplied IDs.
+- Session Fixation Protection: Existing sessions are invalidated and a new session ID is generated upon successful login.
+- Logout & Account Deletion: Sessions are immediately invalidated on POST /api/auth/logout and DELETE /api/account.
+- Cookie Flags: JSESSIONID cookies use HttpOnly=true and SameSite=Lax with a 30-minute inactivity timeout (Secure flag enabled for HTTPS deployments).
+
+3. CSRF & Route Authorization
+- CSRF Tokens: A 256-bit SecureRandom Base64URL token is stored in HttpSession and exposed via GET /api/auth/csrf.
+- State-Changing Enforcement: AuthCsrfInterceptor validates the X-CSRF-TOKEN header using constant-time comparison (MessageDigest.isEqual) on all POST, PUT, PATCH, and DELETE requests.
+- Private Route Guard: All /api/** endpoints other than /api/health, /api/auth/csrf, /api/auth/register, and /api/auth/login require an authenticated session (returning 401 Unauthorized otherwise).

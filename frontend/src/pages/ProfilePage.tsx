@@ -38,17 +38,17 @@ function ProfilePage() {
         setProfileError('')
 
         const res = await apiFetch('/api/account', {
-            method: 'PATCH',
+            method: 'PUT',
             body: JSON.stringify({ username, email }),
         })
         const data = await res.json()
 
         if (!res.ok) {
-            setProfileError(data.error || 'Failed to update profile.')
+            setProfileError(data.message || 'Failed to update profile.')
             return
         }
 
-        setUser(data.user)
+        setUser(data)
         setProfileMessage('Profile updated successfully.')
     }
 
@@ -66,10 +66,10 @@ function ProfilePage() {
             method: 'PUT',
             body: JSON.stringify({ currentPassword, newPassword, confirmNewPassword }),
         })
-        const data = await res.json()
 
         if (!res.ok) {
-            setPasswordError(data.error || 'Failed to change password.')
+            const data = await res.json()
+            setPasswordError(data.message || 'Failed to change password.')
             return
         }
 
@@ -90,12 +90,12 @@ function ProfilePage() {
 
         const res = await apiFetch('/api/account', {
             method: 'DELETE',
-            body: JSON.stringify({ currentPassword: deletePassword }),
+            body: JSON.stringify({ password: deletePassword }),
         })
-        const data = await res.json()
 
         if (!res.ok) {
-            setDeleteError(data.error || 'Failed to delete account.')
+            const data = await res.json()
+            setDeleteError(data.message || 'Failed to delete account.')
             return
         }
 
@@ -108,8 +108,8 @@ function ProfilePage() {
             <div>
                 <h1 style={{ marginBottom: '0.25rem' }}>My Profile</h1>
                 <p style={{ color: '#475569', marginTop: 0 }}>
-                    User ID: <strong>{user.user_id}</strong> &middot; Member since{' '}
-                    <strong>{user.created_at ? new Date(user.created_at).toLocaleDateString() : 'Today'}</strong>
+                    User ID: <strong>{user.userId}</strong> &middot; Member since{' '}
+                    <strong>{user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'Today'}</strong>
                 </p>
             </div>
 
@@ -172,13 +172,14 @@ function ProfilePage() {
                     </label>
 
                     <label style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                        <span>New Password (min 8 characters)</span>
+                        <span>New Password (8–72 characters)</span>
                         <input
                             type="password"
                             value={newPassword}
                             onChange={(e) => setNewPassword(e.target.value)}
                             required
                             minLength={8}
+                            maxLength={72}
                             autoComplete="new-password"
                             style={{ padding: '0.55rem', borderRadius: '6px', border: '1px solid #94a3b8' }}
                         />
@@ -192,6 +193,7 @@ function ProfilePage() {
                             onChange={(e) => setConfirmNewPassword(e.target.value)}
                             required
                             minLength={8}
+                            maxLength={72}
                             autoComplete="new-password"
                             style={{ padding: '0.55rem', borderRadius: '6px', border: '1px solid #94a3b8' }}
                         />

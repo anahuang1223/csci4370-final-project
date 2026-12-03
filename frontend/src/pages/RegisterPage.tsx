@@ -33,7 +33,7 @@ function RegisterPage() {
         setSubmitting(true)
         try {
             await register(email, password, confirmPassword, username)
-            navigate('/')
+            navigate('/login')
         } catch (err) {
             if (err instanceof Error) {
                 setError(err.message)
@@ -83,13 +83,14 @@ function RegisterPage() {
                 </label>
 
                 <label style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                    <span>Password (min 8 characters)</span>
+                    <span>Password (8–72 characters)</span>
                     <input
                         type="password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         required
                         minLength={8}
+                        maxLength={72}
                         autoComplete="new-password"
                         style={{ padding: '0.55rem', borderRadius: '6px', border: '1px solid #94a3b8' }}
                     />
@@ -103,6 +104,7 @@ function RegisterPage() {
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         required
                         minLength={8}
+                        maxLength={72}
                         autoComplete="new-password"
                         style={{ padding: '0.55rem', borderRadius: '6px', border: '1px solid #94a3b8' }}
                     />

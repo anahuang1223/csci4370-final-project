@@ -1,6 +1,5 @@
 package com.dbfinalproject.controller;
 
-import com.dbfinalproject.model.UserResponse;
 import com.dbfinalproject.security.SessionAuthHelper;
 import com.dbfinalproject.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,77 +26,54 @@ public class AuthController {
         this.sessionAuthHelper = sessionAuthHelper;
     }
 
-    public record RegisterRequest(
-        String email,
-        String password,
-        String confirmPassword,
-        String username
-    ) {}
-
-    public record LoginRequest(
-        String email,
-        String password
-    ) {}
-
     @GetMapping("/csrf")
     public Map<String, String> csrf(HttpServletRequest request) {
         String token = sessionAuthHelper.getOrCreateCsrfToken(request);
-        return Map.of(
-            "csrfToken", token,
-            "headerName", SessionAuthHelper.CSRF_HEADER_NAME
-        );
+        return Map.of("token", token);
     }
 
     @PostMapping("/register")
-    public ResponseEntity<Map<String, Object>> register(
-            @RequestBody RegisterRequest body,
-            HttpServletRequest request) throws SQLException {
-        UserResponse user = userService.register(
-            body.email(),
-            body.password(),
-            body.confirmPassword(),
-            body.username()
-        );
-        sessionAuthHelper.establishAuthenticatedSession(request, user.user_id());
-        String csrfToken = sessionAuthHelper.getOrCreateCsrfToken(request);
+    public ResponseEntity<Map<String, Object>> register(@RequestBody Map<String, Object> body)
+            throws SQLException {
+        String email = asString(body.get("email"));
+        String password = asString(body.get("password"));
+        String confirmPassword = asString(body.get("confirmPassword"));
+        String username = asString(body.get("username"));
 
-        return ResponseEntity
-            .status(HttpStatus.CREATED)
-            .body(Map.of(
-                "user", user,
-                "csrfToken", csrfToken
-            ));
+        Map<String, Object> user = userService.register(email, password, confirmPassword, username);
+        return ResponseEntity.status(HttpStatus.CREATED).body(user);
     }
 
     @PostMapping("/login")
     public Map<String, Object> login(
-            @RequestBody LoginRequest body,
+            @RequestBody Map<String, Object> body,
             HttpServletRequest request) throws SQLException {
-        UserResponse user = userService.authenticate(body.email(), body.password());
-        sessionAuthHelper.establishAuthenticatedSession(request, user.user_id());
-        String csrfToken = sessionAuthHelper.getOrCreateCsrfToken(request);
+        String email = asString(body.get("email"));
+        String password = asString(body.get("password"));
 
-        return Map.of(
-            "user", user,
-            "csrfToken", csrfToken
-        );
+        Map<String, Object> user = userService.authenticate(email, password);
+        int userId = ((Number) user.get("userId")).intValue();
+        sessionAuthHelper.establishAuthenticatedSession(request, userId);
+
+        return user;
     }
 
     @PostMapping("/logout")
-    public Map<String, String> logout(HttpServletRequest request) {
+    public ResponseEntity<Void> logout(HttpServletRequest request) {
         sessionAuthHelper.invalidateSession(request);
-        return Map.of("message", "Logged out successfully.");
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/me")
     public Map<String, Object> me(HttpServletRequest request) throws SQLException {
         int userId = sessionAuthHelper.requireCurrentUserId(request);
-        UserResponse user = userService.getProfile(userId);
-        String csrfToken = sessionAuthHelper.getOrCreateCsrfToken(request);
+        return userService.getProfile(userId);
+    }
 
-        return Map.of(
-            "user", user,
-            "csrfToken", csrfToken
-        );
+    private String asString(Object value) {
+        if (value == null) {
+            return null;
+        }
+        return value.toString();
     }
 }
