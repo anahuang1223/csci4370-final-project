@@ -55,6 +55,9 @@ DBFinalProject/
 │   │   └── ddl.sql
 │   ├── seeds/
 │   │   └── data.sql
+│   ├── queries/
+│   │   ├── inventory_analytics.sql
+│   │   └── receipts.sql
 │   └── data/
 │       └── cpsc_recalls.json
 ├── docs/
@@ -98,6 +101,16 @@ GEMINI_API_KEY=
 The backend imports `.env` when launched from `backend/`. Vite proxies relative `/api` requests to the backend.
 
 The `.env` file is excluded from version control.
+
+### Gemini API Configuration
+
+Receipt scanning requires a Gemini API key.
+
+1. Obtain an API key from Google AI Studio: https://aistudio.google.com/apikey
+2. Set `GEMINI_API_KEY` in the root `.env` file.
+3. Restart the backend after updating the key.
+
+Never commit or expose the API key. Receipt images are sent to Gemini for processing, so avoid uploading sensitive personal or payment information.
 
 ## Database
 
@@ -379,15 +392,30 @@ Confirmation request:
 }
 ```
 
-- Uploaded files are validated on the backend.
-- Gemini requests use Java HttpClient.
+- Receipt uploads support JPEG and PNG images up to 5 MB.
+- File size, content type, and image signatures are validated on the backend.
+- Gemini requests use Java HttpClient without a separate SDK.
 - The Gemini API key remains on the backend.
-- Users review and edit extracted products before saving.
+- Receipt images are not permanently stored by the application.
+- Users can review, edit, add, and remove extracted products before saving.
+- AI extraction may be inaccurate; users must verify extracted information.
 - Unconfirmed extraction results remain in frontend memory; lost results require rescanning.
 - Confirmation requires a PROCESSED receipt and at least one valid product.
 - Each receipt can only be confirmed once.
-- Product insertion with receipt_id and receipt status updates occur in one transaction.
-- Receipt details retrieve associated products directly from User_Products using receipt_id.
+- Product insertion with receipt_id and receipt approval occur in one JDBC transaction.
+- Receipt history supports status filtering and associated product retrieval.
+- All receipt operations require authentication and enforce user ownership.
+- SQL statements are documented in `database/queries/receipts.sql`.
+
+#### Receipt Scanner Tests
+
+The receipt scanner includes repository, service, and controller tests covering database operations, transaction rollback, input validation, authentication, and API responses.
+
+Run from `backend/`:
+
+    ./mvnw test -Dtest=ReceiptRepositoryTest,ReceiptServiceTest,ReceiptControllerTest
+
+Repository tests require the configured MySQL database. Service and controller tests use mocks and do not call Gemini.
 
 ### Member 5 — Recall Matching and Alerts
 
@@ -600,9 +628,11 @@ Members 3 and 5 document index creation statements, affected queries, and measur
 
 ## Current Project Status
 
-The backend JDBC connection, frontend connectivity, shared layout, navigation, and placeholder routes are implemented and verified locally. The database schema has been updated to 11 tables. The updated schema has been imported and verified on Member 2's local environment. Both backend tests passed on December 1, 2026. Other members should verify their local setup.
+The shared backend, frontend, navigation, and 11-table database schema have been implemented and verified locally.
 
-Individual feature implementation and database population are pending. The API contracts and integration conventions above define the planned implementation.
+Member 4 has completed Gemini receipt scanning, extraction review, transactional product confirmation, receipt history, SQL documentation, and automated tests. Receipt scanning and inventory integration have been verified locally.
+
+Final feature branch integration, populated database verification, cross-feature testing, and submission preparation remain team responsibilities.
 
 ## Assignment and Submission
 
