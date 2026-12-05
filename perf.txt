@@ -1,0 +1,135 @@
+DBFinalProject - SQL Performance Evaluation
+============================================================================
+Recall Data & Search
+Benchmark date: December 3, 2026 EST
+============================================================================
+
+1. Environment and methodology
+MySQL Community Server 8.4.13 in the project's local Docker Compose mysql
+service on a Windows development machine. Populated CPSC snapshot contains
+10,098 Recalls and 11,883 Recall_Products records. All recalls have dates;
+4,509 distinct dates. 7,173 products have non-NULL product types (686 distinct).
+
+Identical EXPLAIN ANALYZE statements were run before and after creating both
+indexes. Each condition includes one warm-up round and five measured rounds
+of four queries, in Q1-Q4 order. All measured rounds are retained. Timing is
+the second actual time value (time to final row) of the root iterator, in ms;
+all root iterators report loops=1. This is instrumented database execution,
+not network, JDBC, browser or end-to-end response time. Primary metric is the
+median; means and ranges are supplementary. No forced index hints were used.
+
+2. Index creation statements (also in database/schema/ddl.sql)
+CREATE INDEX idx_recalls_date ON Recalls (recall_date);
+CREATE INDEX idx_recall_products_type_recall
+    ON Recall_Products (product_type, recall_id);
+Both are visible nonunique B-tree indexes. Existing primary and recall_id
+indexes were preserved. Creation took 0.91 s and 0.89 s, respectively, with
+zero reported warnings or errors. Creation time is not query execution time.
+
+3. Affected queries (same projection and sorting as RecallRepository)
+Q1 - Annual date range; UI /recalls
+SELECT r.recall_id, r.recall_number, r.recall_date, r.title
+FROM Recalls r
+WHERE r.recall_date >= '2024-01-01' AND r.recall_date <= '2024-12-31'
+ORDER BY r.recall_date DESC, r.recall_id DESC;
+
+Q2 - Single-day date range; UI /recalls
+SELECT r.recall_id, r.recall_number, r.recall_date, r.title
+FROM Recalls r
+WHERE r.recall_date >= '2026-11-19' AND r.recall_date <= '2026-11-19'
+ORDER BY r.recall_date DESC, r.recall_id DESC;
+
+Q3 - Exact product type; UI /recalls
+SELECT r.recall_id, r.recall_number, r.recall_date, r.title
+FROM Recalls r
+WHERE EXISTS (
+    SELECT 1 FROM Recall_Products p
+    WHERE p.recall_id = r.recall_id AND p.product_type = 'Refrigerators'
+)
+ORDER BY r.recall_date DESC, r.recall_id DESC;
+
+Q4 - Keyword comparison workload; UI /recalls
+SELECT r.recall_id, r.recall_number, r.recall_date, r.title
+FROM Recalls r
+WHERE (r.title LIKE '%Samsung%' ESCAPE '!'
+    OR r.description LIKE '%Samsung%' ESCAPE '!'
+    OR EXISTS (
+        SELECT 1 FROM Recall_Products p
+        WHERE p.recall_id = r.recall_id
+          AND p.product_name LIKE '%Samsung%' ESCAPE '!'
+    )
+    OR EXISTS (
+        SELECT 1 FROM Recall_Manufacturers rm
+        JOIN Manufacturers m ON m.manufacturer_id = rm.manufacturer_id
+        WHERE rm.recall_id = r.recall_id
+          AND m.manufacturer_name LIKE '%Samsung%' ESCAPE '!'
+    ))
+ORDER BY r.recall_date DESC, r.recall_id DESC;
+
+4. Raw root-iterator timings (milliseconds)
+                 Q1 before/after     Q2 before/after    Q3 before/after    Q4 before/after
+Warm-up (*)      14.80 / 8.590       8.78 / 0.0456      7.70 / 2.970       338 / 221
+Run 1             6.55 / 0.550       7.21 / 0.0416      4.81 / 0.175       261 / 263
+Run 2            10.00 / 0.599       9.62 / 0.0329      7.50 / 0.123       242 / 176
+Run 3            25.60 / 1.060      32.10 / 0.0359     27.50 / 0.148      1089 / 191
+Run 4             7.31 / 2.220      12.00 / 0.1020     14.70 / 0.626       413 / 694
+Run 5             7.87 / 1.060       7.82 / 0.0421      6.07 / 0.162       271 / 385
+(*) Excluded from statistics.
+
+Query   Median before/after    Mean before/after    Min-max before       Min-max after
+Q1      7.87 / 1.06            11.466 / 1.0978      6.55-25.60           0.550-2.220
+Q2      9.62 / 0.0416          13.750 / 0.0509      7.21-32.10           0.0329-0.1020
+Q3      7.50 / 0.162           12.116 / 0.2468      4.81-27.50           0.123-0.626
+Q4      271 / 263             455.200 / 341.800    242-1089             176-694
+
+Query   Median time reduction    Observed speedup   Rows before/after
+Q1      86.53%                   7.42x              305 / 305
+Q2      99.57%                   231.25x            9 / 9
+Q3      97.84%                   46.30x             20 / 20
+Q4      2.95%                    1.03x              10 / 10
+Reduction = (before - after) / before * 100.
+Speedup = before / after. Ratios use the observed rounded MySQL timings.
+
+5. Execution-plan findings
+Q1 and Q2: Before indexing, full Recalls scan (10,098 rows), date filter
+and explicit sort. After indexing, reverse index range scan using
+idx_recalls_date returns 305 and 9 rows respectively; no separate sort
+iterator. Estimated cost changed from 1068 to 138 (Q1) and 4.31 (Q2).
+These costs are optimizer units, not milliseconds. InnoDB secondary indexes
+include the primary key, allowing the observed descending date/ID ordering.
+
+Q3: Before indexing, full product scan (11,883 rows), filter, materialization
+with deduplication, parent primary-key lookup and sort. After indexing,
+covering index lookup on idx_recall_products_type_recall returns 20 product
+index rows; ordered input deduplication, 20 parent primary-key lookups and
+final sort remain. The product-side lookup needs only indexed columns.
+
+Q4: Both conditions retain the full Recalls scan (10,098 rows), dependent
+product/manufacturer subqueries and explicit sort. The new indexes are not
+selected. The small observed median reduction is not attributed to them;
+leading-wildcard substring matching is not a B-tree range lookup.
+
+6. Conclusions and limitations
+Retain both indexes because the targeted queries demonstrate changed access
+plans and lower median times. All 24 query executions in each condition
+returned the expected row counts. Complete before-and-after result
+equivalence was not measured. Five samples per workload are limited;
+baseline run 3 and optimized run 4 show environmental timing variation.
+Conditions were measured sequentially, not randomized or isolated per index;
+exact environmental causes were not established. Index storage/write overhead
+was not measured. The normal catalog is read-only, but index maintenance
+adds cost to future imports or updates. No end-to-end latency claim is made.
+
+7. Reproduction and evidence
+See docs/performance/recalls/recall-benchmark.sql and recall-baseline.txt /
+recall-optimized.txt in the same directory. On an isolated populated test
+instance without these two secondary indexes, run the script once for warm-up
+and five more times, capturing plans. Create the two indexes above, repeat
+identically, and compare root times and returned row counts. Do not rerun the
+full DDL or remove indexes on the team's populated working database merely
+to reproduce the benchmark. Fresh installs already include both indexes.
+
+============================================================================
+(For Member 5 - Travis) UPC matching performance contribution
+ to be added by its owner.
+============================================================================

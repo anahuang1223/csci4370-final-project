@@ -117,4 +117,16 @@ create table Recall_Matches (
     FOREIGN KEY (recall_id) references Recalls(recall_id) on delete cascade
 );
 
--- Add performance indexes after baseline measurements on populated data.
+-- ============================================================
+-- Recall search performance indexes
+-- ============================================================
+
+-- Supports inclusive date-range filtering and chronological
+-- retrieval of recall summaries.
+CREATE INDEX idx_recalls_date
+ON Recalls (recall_date);
+
+-- Supports exact product-type filtering and retrieval of
+-- associated recall IDs through a covering index.
+CREATE INDEX idx_recall_products_type_recall
+ON Recall_Products (product_type, recall_id);
