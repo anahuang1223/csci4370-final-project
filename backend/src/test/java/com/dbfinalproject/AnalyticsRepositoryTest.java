@@ -46,54 +46,37 @@ public class AnalyticsRepositoryTest {
 
     @AfterEach
     public void cleanUp() throws SQLException {
-        // Deleting the users also deletes their products and recall matches.
-        String deleteUserSql = "delete from Users where user_id = ?;";
-        String deleteRecallSql = "delete from Recalls where recall_id = ?;";
+        // Deleting users also removes their products and matches.
+        execute("delete from Users where user_id in (?, ?);", testUserId, otherUserId);
+        for (int recallId : testRecallIds) {
+            execute("delete from Recalls where recall_id = ?;", recallId);
+        }
+    }
 
+    private void bind(PreparedStatement statement, Object... args) throws SQLException {
+        for (int i = 0; i < args.length; i++) {
+            statement.setObject(i + 1, args[i]);
+        }
+    }
+
+    private void execute(String sql, Object... args) throws SQLException {
         try (Connection connection = dataSource.getConnection();
-             PreparedStatement userStatement = connection.prepareStatement(deleteUserSql);
-             PreparedStatement recallStatement = connection.prepareStatement(deleteRecallSql)) {
-
-            if (testUserId != null) {
-                userStatement.setInt(1, testUserId);
-                userStatement.executeUpdate();
-            }
-
-            if (otherUserId != null) {
-                userStatement.setInt(1, otherUserId);
-                userStatement.executeUpdate();
-            }
-
-            // Removes only recalls successfully created by this test.
-            for (int recallId : testRecallIds) {
-                recallStatement.setInt(1, recallId);
-                recallStatement.executeUpdate();
-            }
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            bind(statement, args);
+            statement.executeUpdate();
         }
     }
 
     private int createTestUser(String username) throws SQLException {
-        String sql = """
-            insert into Users (email, password, username)
-            values (?, ?, ?);
-            """;
-
+        String sql = "insert into Users (email, password, username) values (?, ?, ?);";
         try (Connection connection = dataSource.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-
-            statement.setString(1, UUID.randomUUID() + "@example.com");
-            // Test-only placeholder; these accounts are never used to log in.
-            statement.setString(2, "TEST_ONLY_NOT_A_REAL_PASSWORD");
-            statement.setString(3, username);
+            bind(statement, UUID.randomUUID() + "@example.com", "TEST_ONLY_NOT_A_REAL_PASSWORD", username);
             statement.executeUpdate();
-
-            try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
-                if (generatedKeys.next()) {
-                    return generatedKeys.getInt(1);
-                }
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                if (keys.next()) return keys.getInt(1);
             }
         }
-
         throw new SQLException("Failed to retrieve test user ID.");
     }
 
@@ -102,37 +85,20 @@ public class AnalyticsRepositoryTest {
     }
 
     private int createTestRecall() throws SQLException {
-        // Uses a negative ID to avoid ordinary positive CPSC recall IDs.
+        // Negative IDs avoid ordinary positive CPSC recall IDs.
         int recallId = -ThreadLocalRandom.current().nextInt(1, Integer.MAX_VALUE);
-        String sql = "insert into Recalls (recall_id, title) values (?, ?);";
-
-        try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-
-            statement.setInt(1, recallId);
-            statement.setString(2, "Temporary Analytics Test Recall");
-            statement.executeUpdate();
-            testRecallIds.add(recallId);
-        }
-
+        execute("insert into Recalls (recall_id, title) values (?, ?);", recallId, "Temporary Analytics Test Recall");
+        testRecallIds.add(recallId);
         return recallId;
     }
 
     private void createTestMatch(int productId, int recallId, String status) throws SQLException {
-        String sql = """
-            insert into Recall_Matches (user_product_id, recall_id, match_reason, status)
-            values (?, ?, ?, ?);
-            """;
+        execute("insert into Recall_Matches (user_product_id, recall_id, match_reason, status) values (?, ?, ?, ?);",
+                productId, recallId, "Temporary test match", status);
+    }
 
-        try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-
-            statement.setInt(1, productId);
-            statement.setInt(2, recallId);
-            statement.setString(3, "Temporary test match");
-            statement.setString(4, status);
-            statement.executeUpdate();
-        }
+    private Map<String, Object> brandCount(String brand, int count) {
+        return Map.of("brand", brand, "count", count);
     }
 
     @Test
@@ -140,7 +106,6 @@ public class AnalyticsRepositoryTest {
         createTestProduct(testUserId, "Laptop", "Dell");
         createTestProduct(testUserId, "Monitor", "Dell");
         createTestProduct(testUserId, "Phone", "Samsung");
-
         assertEquals(3, analyticsRepository.getTotalProducts(testUserId));
     }
 
@@ -154,30 +119,25 @@ public class AnalyticsRepositoryTest {
         createTestMatch(laptopId, createTestRecall(), "NEW");
         createTestMatch(laptopId, createTestRecall(), "VIEWED");
         createTestMatch(phoneId, createTestRecall(), "NEW");
-
         assertEquals(2, analyticsRepository.getMatchedProducts(testUserId));
     }
 
     @Test
     public void testGetTotalMatches() throws SQLException {
         int productId = createTestProduct(testUserId, "Laptop", "Dell");
-
         createTestMatch(productId, createTestRecall(), "NEW");
         createTestMatch(productId, createTestRecall(), "VIEWED");
         createTestMatch(productId, createTestRecall(), "DISMISSED");
-
         assertEquals(3, analyticsRepository.getTotalMatches(testUserId));
     }
 
     @Test
     public void testGetNewAlerts() throws SQLException {
         int productId = createTestProduct(testUserId, "Laptop", "Dell");
-
         createTestMatch(productId, createTestRecall(), "NEW");
         createTestMatch(productId, createTestRecall(), "NEW");
         createTestMatch(productId, createTestRecall(), "VIEWED");
         createTestMatch(productId, createTestRecall(), "DISMISSED");
-
         assertEquals(2, analyticsRepository.getNewAlerts(testUserId));
     }
 
@@ -186,13 +146,8 @@ public class AnalyticsRepositoryTest {
         createTestProduct(testUserId, "Laptop", "Dell");
         createTestProduct(testUserId, "Monitor", "Dell");
         createTestProduct(testUserId, "Phone", "Samsung");
-
         List<Map<String, Object>> brands = analyticsRepository.getProductsByBrand(testUserId);
-
-        assertEquals(List.of(
-                Map.of("brand", "Dell", "count", 2),
-                Map.of("brand", "Samsung", "count", 1)
-        ), brands);
+        assertEquals(List.of(brandCount("Dell", 2), brandCount("Samsung", 1)), brands);
     }
 
     @Test
@@ -200,11 +155,7 @@ public class AnalyticsRepositoryTest {
         createTestProduct(testUserId, "Keyboard", null);
         createTestProduct(testUserId, "Mouse", null);
         createTestProduct(testUserId, "Laptop", "Dell");
-
-        assertEquals(List.of(
-                Map.of("brand", "Unknown", "count", 2),
-                Map.of("brand", "Dell", "count", 1)
-        ), analyticsRepository.getProductsByBrand(testUserId));
+        assertEquals(List.of(brandCount("Unknown", 2), brandCount("Dell", 1)), analyticsRepository.getProductsByBrand(testUserId));
     }
 
     @Test
@@ -213,12 +164,7 @@ public class AnalyticsRepositoryTest {
         createTestProduct(testUserId, "Laptop", "Dell");
         createTestProduct(testUserId, "Monitor", "Samsung");
         createTestProduct(testUserId, "Tablet", "Acer");
-
-        assertEquals(List.of(
-            Map.of("brand", "Samsung", "count", 2),
-            Map.of("brand", "Acer", "count", 1),
-            Map.of("brand", "Dell", "count", 1)
-        ), analyticsRepository.getProductsByBrand(testUserId));
+        assertEquals(List.of(brandCount("Samsung", 2), brandCount("Acer", 1), brandCount("Dell", 1)), analyticsRepository.getProductsByBrand(testUserId));
     }
 
     @Test
@@ -235,34 +181,27 @@ public class AnalyticsRepositoryTest {
         int productId = createTestProduct(testUserId, "Laptop", "Dell");
         int otherProductId = createTestProduct(otherUserId, "Phone", "Samsung");
         createTestProduct(otherUserId, "Monitor", "Dell");
-
         int recallId = createTestRecall();
         createTestMatch(productId, recallId, "NEW");
         createTestMatch(otherProductId, recallId, "NEW");
         createTestMatch(otherProductId, createTestRecall(), "NEW");
-
         assertEquals(1, analyticsRepository.getTotalProducts(testUserId));
         assertEquals(1, analyticsRepository.getMatchedProducts(testUserId));
         assertEquals(1, analyticsRepository.getTotalMatches(testUserId));
         assertEquals(1, analyticsRepository.getNewAlerts(testUserId));
-        assertEquals(List.of(Map.of("brand", "Dell", "count", 1)),
+        assertEquals(List.of(brandCount("Dell", 1)),
                 analyticsRepository.getProductsByBrand(testUserId));
-
         assertEquals(2, analyticsRepository.getTotalProducts(otherUserId));
         assertEquals(1, analyticsRepository.getMatchedProducts(otherUserId));
         assertEquals(2, analyticsRepository.getTotalMatches(otherUserId));
         assertEquals(2, analyticsRepository.getNewAlerts(otherUserId));
-        assertEquals(List.of(
-            Map.of("brand", "Dell", "count", 1),
-            Map.of("brand", "Samsung", "count", 1)
-        ), analyticsRepository.getProductsByBrand(otherUserId));
+        assertEquals(List.of(brandCount("Dell", 1), brandCount("Samsung", 1)), analyticsRepository.getProductsByBrand(otherUserId));
     }
 
     @Test
     public void testDismissedMatches() throws SQLException {
         int productId = createTestProduct(testUserId, "Laptop", "Dell");
         createTestMatch(productId, createTestRecall(), "DISMISSED");
-
         assertEquals(1, analyticsRepository.getMatchedProducts(testUserId));
         assertEquals(1, analyticsRepository.getTotalMatches(testUserId));
         assertEquals(0, analyticsRepository.getNewAlerts(testUserId));
