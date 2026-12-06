@@ -397,10 +397,13 @@ Confirmation request:
 | GET | `/api/matches` | Optional status, userProductId | Match array, 200 |
 | GET | `/api/matches/{id}` | None | Match, 200 |
 | PATCH | `/api/matches/{id}/status` | status | Match, 200 |
+| GET | `/api/matches/multiple-notices` | None | Multiple-notice product array, 200 |
 
-**Match:** matchId, userProductId, productName, recallId, recallTitle, recallDate, matchReason, status, matchedAt.
+**Match:** matchId, userProductId, productName, brand, modelNumber, upc, recallId, recallTitle, recallDate, officialUrl, hazards, remedies, matchReason, status, matchedAt.
 
-recallDate may be null.
+recallDate and officialUrl may be null. hazards and remedies are string arrays ([] when none).
+
+**Multiple-notice product:** userProductId, productName, brand, noticeCount, newCount, latestRecallDate.
 
 **Check summary:** checkedProducts, newMatches, totalMatches.
 
@@ -411,6 +414,10 @@ recallDate may be null.
 | DISMISSED | Dismissed by user |
 
 - Matching uses normalized product names, keywords, available manufacturer information, exact UPCs, and description fallback.
+- Rules, strongest first: (1) exact UPC; (2) model number found in the recall title or description, plus brand; (3) every product-name keyword found in the recall title or recalled product names, plus brand.
+- The brand must appear as whole words in the recall title, recalled product names or manufacturer names.
+- A product name alone or a brand alone never matches. A UPC or model number that conflicts with the identifiers a recall lists excludes that recall from rule 3.
+- Disallowed status changes return 409.
 - Each match includes a match reason and a link to recall details.
 - Each owned product and recall pair has at most one match.
 - NEW matches can become VIEWED or DISMISSED.

@@ -130,6 +130,87 @@ full DDL or remove indexes on the team's populated working database merely
 to reproduce the benchmark. Fresh installs already include both indexes.
 
 ============================================================================
-(For Member 5 - Travis) UPC matching performance contribution
- to be added by its owner.
+Recall Matching & Alerts (Member 5 - Travis)
+Benchmark date: December 5, 2026 EST
+============================================================================
+
+1. Environment and methodology
+MySQL Community Server 8.4 in the project's local Docker Compose mysql
+service on a Windows development machine, with the populated CPSC snapshot
+(10,098 Recalls; 1,458 Recall_UPCs rows; 458 recalls list UPCs).
+
+Identical EXPLAIN ANALYZE statements were run before and after creating the
+index with docs/performance/matching/run-upc-benchmark.ps1. Each condition
+includes one warm-up round and five measured rounds of two queries, in Q1-Q2
+order. All measured rounds are retained. Timing is the second actual time
+value (time to final row) of the root iterator, in ms; all root iterators
+report loops=1. This is instrumented database execution, not network, JDBC,
+browser or end-to-end response time. Primary metric is the median; means and
+ranges are supplementary. No forced index hints were used.
+
+2. Index creation statement (also in database/schema/ddl.sql)
+CREATE INDEX idx_recall_upcs_upc ON Recall_UPCs (upc);
+Visible nonunique B-tree index. The primary key (recall_id, upc) was
+preserved. The script confirmed the index was absent before the baseline;
+SHOW INDEX afterwards listed idx_recall_upcs_upc on upc (cardinality 1427).
+
+3. Affected query (same SQL as MatchRepository.findRecallIdsByUpc)
+Runs once for every owned product with a UPC during a recall check;
+API: POST /api/matches/check; UI path: /alerts (Check for Recalls).
+
+Q1 - Listed UPC with a leading zero (recall 8976)
+SELECT DISTINCT recall_id
+FROM Recall_UPCs
+WHERE upc = '082392519186'
+ORDER BY recall_id;
+
+Q2 - UPC not in the catalog (the common case for owned products)
+SELECT DISTINCT recall_id
+FROM Recall_UPCs
+WHERE upc = '012345678905'
+ORDER BY recall_id;
+
+4. Results (ms, root iterator time to final row)
+Query   Before median   After median   Reduction   Speedup
+Q1      0.404           0.0108         97.33%      37.41x
+Q2      0.377           0.00291        99.23%      129.55x
+
+Means: Q1 0.4054 -> 0.0109; Q2 0.3796 -> 0.0030.
+Ranges: Q1 0.402-0.414 -> 0.0103-0.0116; Q2 0.375-0.389 -> 0.00283-0.00351.
+
+Run   Q1 before / after   Q2 before / after
+1     0.414 / 0.0108      0.389 / 0.00351
+2     0.404 / 0.0113      0.375 / 0.00283
+3     0.403 / 0.0116      0.377 / 0.00283
+4     0.402 / 0.0103      0.381 / 0.00291
+5     0.404 / 0.0105      0.376 / 0.00298
+Warm-up rounds (excluded): Q1 0.515 / 0.0694; Q2 0.384 / 0.00294.
+Every execution returned the expected rows (Q1: 1 row; Q2: 0 rows).
+
+5. Plan changes
+Before indexing, both queries filter on upc over a covering index skip scan
+for deduplication on the PRIMARY key (estimated cost 173, 459 rows). The
+primary key begins with recall_id, so MySQL must visit every recall_id
+group to test the UPC. After indexing, both use a covering index lookup on
+idx_recall_upcs_upc (cost 0.85, 1 row) under a Group (no aggregates) node
+(root cost 0.95); no table rows are read. Costs are optimizer units, not ms.
+
+6. Conclusions and limitations
+Retain the index: the target query changed from a full primary-key skip scan
+to a single index lookup, with a lower time in every measured run.
+Recall_UPCs is small (1,458 rows), so absolute savings are under 0.4 ms per
+lookup; the lookup runs once per owned product with a UPC on every recall
+check, and the scan cost grows with the catalog. Five samples per workload
+are limited, and conditions were measured sequentially. Index storage/write
+overhead was not measured; the catalog is read-only in the application.
+No end-to-end latency claim is made. The brand candidate search uses
+leading-wildcard LIKE and is not helped by B-tree indexes (as in Member 3's
+Q4).
+
+7. Reproduction and evidence
+See docs/performance/matching/upc-benchmark.sql, run-upc-benchmark.ps1,
+upc-baseline.txt and upc-optimized.txt. The script refuses to run if the
+index already exists and leaves the index in place afterwards. Fresh
+installs already include the index through ddl.sql. Do not remove the index
+from the team's working database merely to reproduce the benchmark.
 ============================================================================
