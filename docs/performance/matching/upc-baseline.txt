@@ -1,0 +1,60 @@
+===== WARM-UP =====
+benchmark
+Q1 - Exact UPC lookup, listed UPC with leading zero
+EXPLAIN
+-> Filter: (Recall_UPCs.upc = '082392519186')  (cost=173 rows=459) (actual time=0.429..0.515 rows=1 loops=1)\n    -> Covering index skip scan for deduplication on Recall_UPCs using PRIMARY  (cost=173 rows=459) (actual time=0.327..0.413 rows=1 loops=1)\n
+benchmark
+Q2 - Exact UPC lookup, UPC not in the catalog
+EXPLAIN
+-> Filter: (Recall_UPCs.upc = '012345678905')  (cost=173 rows=459) (actual time=0.384..0.384 rows=0 loops=1)\n    -> Covering index skip scan for deduplication on Recall_UPCs using PRIMARY  (cost=173 rows=459) (actual time=0.384..0.384 rows=0 loops=1)\n
+
+===== RUN 1 =====
+benchmark
+Q1 - Exact UPC lookup, listed UPC with leading zero
+EXPLAIN
+-> Filter: (Recall_UPCs.upc = '082392519186')  (cost=173 rows=459) (actual time=0.332..0.414 rows=1 loops=1)\n    -> Covering index skip scan for deduplication on Recall_UPCs using PRIMARY  (cost=173 rows=459) (actual time=0.331..0.413 rows=1 loops=1)\n
+benchmark
+Q2 - Exact UPC lookup, UPC not in the catalog
+EXPLAIN
+-> Filter: (Recall_UPCs.upc = '012345678905')  (cost=173 rows=459) (actual time=0.389..0.389 rows=0 loops=1)\n    -> Covering index skip scan for deduplication on Recall_UPCs using PRIMARY  (cost=173 rows=459) (actual time=0.389..0.389 rows=0 loops=1)\n
+
+===== RUN 2 =====
+benchmark
+Q1 - Exact UPC lookup, listed UPC with leading zero
+EXPLAIN
+-> Filter: (Recall_UPCs.upc = '082392519186')  (cost=173 rows=459) (actual time=0.324..0.404 rows=1 loops=1)\n    -> Covering index skip scan for deduplication on Recall_UPCs using PRIMARY  (cost=173 rows=459) (actual time=0.322..0.403 rows=1 loops=1)\n
+benchmark
+Q2 - Exact UPC lookup, UPC not in the catalog
+EXPLAIN
+-> Filter: (Recall_UPCs.upc = '012345678905')  (cost=173 rows=459) (actual time=0.375..0.375 rows=0 loops=1)\n    -> Covering index skip scan for deduplication on Recall_UPCs using PRIMARY  (cost=173 rows=459) (actual time=0.375..0.375 rows=0 loops=1)\n
+
+===== RUN 3 =====
+benchmark
+Q1 - Exact UPC lookup, listed UPC with leading zero
+EXPLAIN
+-> Filter: (Recall_UPCs.upc = '082392519186')  (cost=173 rows=459) (actual time=0.322..0.403 rows=1 loops=1)\n    -> Covering index skip scan for deduplication on Recall_UPCs using PRIMARY  (cost=173 rows=459) (actual time=0.321..0.402 rows=1 loops=1)\n
+benchmark
+Q2 - Exact UPC lookup, UPC not in the catalog
+EXPLAIN
+-> Filter: (Recall_UPCs.upc = '012345678905')  (cost=173 rows=459) (actual time=0.377..0.377 rows=0 loops=1)\n    -> Covering index skip scan for deduplication on Recall_UPCs using PRIMARY  (cost=173 rows=459) (actual time=0.376..0.376 rows=0 loops=1)\n
+
+===== RUN 4 =====
+benchmark
+Q1 - Exact UPC lookup, listed UPC with leading zero
+EXPLAIN
+-> Filter: (Recall_UPCs.upc = '082392519186')  (cost=173 rows=459) (actual time=0.321..0.402 rows=1 loops=1)\n    -> Covering index skip scan for deduplication on Recall_UPCs using PRIMARY  (cost=173 rows=459) (actual time=0.319..0.401 rows=1 loops=1)\n
+benchmark
+Q2 - Exact UPC lookup, UPC not in the catalog
+EXPLAIN
+-> Filter: (Recall_UPCs.upc = '012345678905')  (cost=173 rows=459) (actual time=0.381..0.381 rows=0 loops=1)\n    -> Covering index skip scan for deduplication on Recall_UPCs using PRIMARY  (cost=173 rows=459) (actual time=0.38..0.38 rows=0 loops=1)\n
+
+===== RUN 5 =====
+benchmark
+Q1 - Exact UPC lookup, listed UPC with leading zero
+EXPLAIN
+-> Filter: (Recall_UPCs.upc = '082392519186')  (cost=173 rows=459) (actual time=0.323..0.404 rows=1 loops=1)\n    -> Covering index skip scan for deduplication on Recall_UPCs using PRIMARY  (cost=173 rows=459) (actual time=0.322..0.403 rows=1 loops=1)\n
+benchmark
+Q2 - Exact UPC lookup, UPC not in the catalog
+EXPLAIN
+-> Filter: (Recall_UPCs.upc = '012345678905')  (cost=173 rows=459) (actual time=0.376..0.376 rows=0 loops=1)\n    -> Covering index skip scan for deduplication on Recall_UPCs using PRIMARY  (cost=173 rows=459) (actual time=0.376..0.376 rows=0 loops=1)\n
+

@@ -1,0 +1,60 @@
+===== WARM-UP =====
+benchmark
+Q1 - Exact UPC lookup, listed UPC with leading zero
+EXPLAIN
+-> Group (no aggregates)  (cost=0.95 rows=1) (actual time=0.0694..0.0694 rows=1 loops=1)\n    -> Covering index lookup on Recall_UPCs using idx_recall_upcs_upc (upc='082392519186')  (cost=0.85 rows=1) (actual time=0.00928..0.0109 rows=1 loops=1)\n
+benchmark
+Q2 - Exact UPC lookup, UPC not in the catalog
+EXPLAIN
+-> Group (no aggregates)  (cost=0.95 rows=1) (actual time=0.00294..0.00294 rows=0 loops=1)\n    -> Covering index lookup on Recall_UPCs using idx_recall_upcs_upc (upc='012345678905')  (cost=0.85 rows=1) (actual time=0.00259..0.00259 rows=0 loops=1)\n
+
+===== RUN 1 =====
+benchmark
+Q1 - Exact UPC lookup, listed UPC with leading zero
+EXPLAIN
+-> Group (no aggregates)  (cost=0.95 rows=1) (actual time=0.0108..0.0108 rows=1 loops=1)\n    -> Covering index lookup on Recall_UPCs using idx_recall_upcs_upc (upc='082392519186')  (cost=0.85 rows=1) (actual time=0.00717..0.00875 rows=1 loops=1)\n
+benchmark
+Q2 - Exact UPC lookup, UPC not in the catalog
+EXPLAIN
+-> Group (no aggregates)  (cost=0.95 rows=1) (actual time=0.00351..0.00351 rows=0 loops=1)\n    -> Covering index lookup on Recall_UPCs using idx_recall_upcs_upc (upc='012345678905')  (cost=0.85 rows=1) (actual time=0.00311..0.00311 rows=0 loops=1)\n
+
+===== RUN 2 =====
+benchmark
+Q1 - Exact UPC lookup, listed UPC with leading zero
+EXPLAIN
+-> Group (no aggregates)  (cost=0.95 rows=1) (actual time=0.0113..0.0113 rows=1 loops=1)\n    -> Covering index lookup on Recall_UPCs using idx_recall_upcs_upc (upc='082392519186')  (cost=0.85 rows=1) (actual time=0.0078..0.00931 rows=1 loops=1)\n
+benchmark
+Q2 - Exact UPC lookup, UPC not in the catalog
+EXPLAIN
+-> Group (no aggregates)  (cost=0.95 rows=1) (actual time=0.00283..0.00283 rows=0 loops=1)\n    -> Covering index lookup on Recall_UPCs using idx_recall_upcs_upc (upc='012345678905')  (cost=0.85 rows=1) (actual time=0.00249..0.00249 rows=0 loops=1)\n
+
+===== RUN 3 =====
+benchmark
+Q1 - Exact UPC lookup, listed UPC with leading zero
+EXPLAIN
+-> Group (no aggregates)  (cost=0.95 rows=1) (actual time=0.0116..0.0116 rows=1 loops=1)\n    -> Covering index lookup on Recall_UPCs using idx_recall_upcs_upc (upc='082392519186')  (cost=0.85 rows=1) (actual time=0.00765..0.0092 rows=1 loops=1)\n
+benchmark
+Q2 - Exact UPC lookup, UPC not in the catalog
+EXPLAIN
+-> Group (no aggregates)  (cost=0.95 rows=1) (actual time=0.00283..0.00283 rows=0 loops=1)\n    -> Covering index lookup on Recall_UPCs using idx_recall_upcs_upc (upc='012345678905')  (cost=0.85 rows=1) (actual time=0.00248..0.00248 rows=0 loops=1)\n
+
+===== RUN 4 =====
+benchmark
+Q1 - Exact UPC lookup, listed UPC with leading zero
+EXPLAIN
+-> Group (no aggregates)  (cost=0.95 rows=1) (actual time=0.0103..0.0103 rows=1 loops=1)\n    -> Covering index lookup on Recall_UPCs using idx_recall_upcs_upc (upc='082392519186')  (cost=0.85 rows=1) (actual time=0.00675..0.00823 rows=1 loops=1)\n
+benchmark
+Q2 - Exact UPC lookup, UPC not in the catalog
+EXPLAIN
+-> Group (no aggregates)  (cost=0.95 rows=1) (actual time=0.00291..0.00291 rows=0 loops=1)\n    -> Covering index lookup on Recall_UPCs using idx_recall_upcs_upc (upc='012345678905')  (cost=0.85 rows=1) (actual time=0.00253..0.00253 rows=0 loops=1)\n
+
+===== RUN 5 =====
+benchmark
+Q1 - Exact UPC lookup, listed UPC with leading zero
+EXPLAIN
+-> Group (no aggregates)  (cost=0.95 rows=1) (actual time=0.0105..0.0105 rows=1 loops=1)\n    -> Covering index lookup on Recall_UPCs using idx_recall_upcs_upc (upc='082392519186')  (cost=0.85 rows=1) (actual time=0.00682..0.00846 rows=1 loops=1)\n
+benchmark
+Q2 - Exact UPC lookup, UPC not in the catalog
+EXPLAIN
+-> Group (no aggregates)  (cost=0.95 rows=1) (actual time=0.00298..0.00298 rows=0 loops=1)\n    -> Covering index lookup on Recall_UPCs using idx_recall_upcs_upc (upc='012345678905')  (cost=0.85 rows=1) (actual time=0.00255..0.00255 rows=0 loops=1)\n
+

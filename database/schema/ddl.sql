@@ -130,3 +130,13 @@ ON Recalls (recall_date);
 -- associated recall IDs through a covering index.
 CREATE INDEX idx_recall_products_type_recall
 ON Recall_Products (product_type, recall_id);
+
+-- ============================================================
+-- Recall matching performance index
+-- ============================================================
+
+-- Supports exact UPC lookups during recall checks. The primary
+-- key of Recall_UPCs starts with recall_id, so it cannot be used
+-- to find recalls by UPC alone.
+CREATE INDEX idx_recall_upcs_upc
+ON Recall_UPCs (upc);
