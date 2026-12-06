@@ -1,0 +1,302 @@
+package com.dbfinalproject.repository;
+
+import org.springframework.stereotype.Repository;
+
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.Statement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+@Repository
+public class ProductRepository {
+
+    private final DataSource dataSource;
+
+    // Constructor
+    public ProductRepository(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+
+    /**
+     * Retrieves products belonging to a particular user,
+     * with optional search and brand filtering.
+     */
+    public List<Map<String, Object>> findAllProducts(int userId, String q, String brand) throws SQLException {
+
+        // Query: Retrieves all products belonging to a particular user.
+
+        StringBuilder sql = new StringBuilder(
+        """
+        select user_product_id, product_name, brand, model_number, upc, added_at
+        from User_Products
+        where user_id = ?
+        """);
+
+        boolean hasSearch = q != null && !q.isBlank();
+        boolean hasBrand = brand != null && !brand.isBlank();
+
+        // If there are search and brand filters, we add them to the query:
+        
+        if (hasSearch) {
+            sql.append(
+            """
+            and (product_name like ? or brand like ?
+            or model_number like ? or upc like ?)
+            """);
+        }
+
+        if (hasBrand) {
+            sql.append(" and brand = ?");
+        }
+        
+        // ordered by most recent products first
+        sql.append(" order by added_at desc, user_product_id desc;");
+
+        List<Map<String, Object>> products = new ArrayList<>();
+
+        try (Connection connection = dataSource.getConnection(); PreparedStatement statement = connection.prepareStatement(sql.toString())) {
+
+            int parameterIndex = 1;
+
+            statement.setInt(parameterIndex++, userId);
+
+            if (hasSearch) {
+                String searchPattern = "%" + q.trim() + "%";
+
+                statement.setString(parameterIndex++, searchPattern);
+                statement.setString(parameterIndex++, searchPattern);
+                statement.setString(parameterIndex++, searchPattern);
+                statement.setString(parameterIndex++, searchPattern);
+            }
+
+            if (hasBrand) {
+                statement.setString(parameterIndex++, brand.trim());
+            }
+
+            // Executes query
+            try (ResultSet resultSet = statement.executeQuery()) {
+
+                while (resultSet.next()) {
+                    products.add(mapProduct(resultSet));
+                }
+            }
+        }
+
+        return products;
+    }
+
+    /**
+     * Converts a row from result set into a product map.
+     */
+    private Map<String, Object> mapProduct(ResultSet resultSet) throws SQLException {
+
+        Map<String, Object> product = new LinkedHashMap<>();
+
+        product.put("userProductId", resultSet.getInt("user_product_id"));
+        product.put("productName", resultSet.getString("product_name"));
+        product.put("brand", resultSet.getString("brand"));
+        product.put("modelNumber", resultSet.getString("model_number"));
+        product.put("upc", resultSet.getString("upc"));
+        product.put("addedAt", resultSet.getTimestamp("added_at").toLocalDateTime());
+
+        return product;
+    }
+
+    /**
+     * Retrieves a specific product belonging to a particular user.
+     */
+    public Map<String, Object> findProductById(int userId, int userProductId) throws SQLException {
+
+        // Query: Selects a specific product belonging to a specific user
+        String sql = 
+        """
+        select user_product_id, product_name, brand, model_number, upc, added_at
+        from User_Products
+        where user_product_id = ?
+        and user_id = ?;
+        """;
+
+        try (Connection connection = dataSource.getConnection(); PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, userProductId);
+            statement.setInt(2, userId);
+            
+            // Executes query
+            try (ResultSet resultSet = statement.executeQuery()) {
+
+                if (resultSet.next()) {
+                    return mapProduct(resultSet);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Creates a new manually added product for a particular user.
+     */
+    public int createProduct(int userId, String productName, String brand, String modelNumber, String upc) throws SQLException {
+
+        // Query: Creates a new user product (manually)
+        String sql = 
+        """
+        insert into User_Products (user_id, product_name, brand, model_number, upc)
+        values (?, ?, ?, ?, ?);
+        """;
+
+        try (Connection connection = dataSource.getConnection(); PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+
+            statement.setInt(1, userId);
+            statement.setString(2, productName);
+            statement.setString(3, brand);
+            statement.setString(4, modelNumber);
+            statement.setString(5, upc);
+            
+            // Executes query
+            int rowsInserted = statement.executeUpdate();
+
+            if (rowsInserted != 1) {
+                throw new SQLException("Failed to create product.");
+            }
+
+            try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
+
+                if (generatedKeys.next()) {
+                    return generatedKeys.getInt(1);
+                }
+            }
+
+            throw new SQLException("Failed to retrieve generated product ID.");
+        }
+    }
+
+    /**
+     * Updates a product belonging to a particular user and
+     * clears existing recall matches if its attributes change.
+     */
+    public boolean updateProduct(int userId, int userProductId, String productName, String brand, String modelNumber, String upc) throws SQLException {
+        
+        // Query: Selects user_product and locks it to be updated
+        String selectSql = 
+        """
+        select user_product_id, product_name, brand, model_number, upc, added_at
+        from User_Products
+        where user_product_id = ?
+        and user_id = ?
+        for update;
+        """;
+        
+        // Query: Updates user_product
+        String updateSql = 
+        """
+        update User_Products
+        set product_name = ?, brand = ?, model_number = ?, upc = ?
+        where user_product_id = ?
+        and user_id = ?;
+        """;
+        
+        // Query: Deletes existing recall matches associated with the user_product
+        String deleteMatchesSql = "delete from Recall_Matches where user_product_id = ?;";
+        
+
+        try (Connection connection = dataSource.getConnection()) {
+
+            // Begins a transaction so the product update and recall match
+            // deletion are performed atomically.
+            connection.setAutoCommit(false);
+
+            try {
+                Map<String, Object> productToUpdate;
+
+                // Retrieves and locks the existing product.
+                try (PreparedStatement statement = connection.prepareStatement(selectSql)) {
+
+                    statement.setInt(1, userProductId);
+                    statement.setInt(2, userId);
+
+                    // Executes query
+                    try (ResultSet resultSet = statement.executeQuery()) {
+
+                        if (!resultSet.next()) {
+                            connection.rollback();
+                            return false;
+                        }
+
+                        productToUpdate = mapProduct(resultSet);
+                    }
+                }
+
+                // Determines whether any editable attributes changed
+                boolean hasChanges = !Objects.equals(productToUpdate.get("productName"), productName)
+                    || !Objects.equals(productToUpdate.get("brand"), brand)
+                    || !Objects.equals(productToUpdate.get("modelNumber"), modelNumber)
+                    || !Objects.equals(productToUpdate.get("upc"), upc);
+
+                if (hasChanges) {
+
+                    // Updates the product
+                    try (PreparedStatement statement = connection.prepareStatement(updateSql)) {
+                        statement.setString(1, productName);
+                        statement.setString(2, brand);
+                        statement.setString(3, modelNumber);
+                        statement.setString(4, upc);
+                        statement.setInt(5, userProductId);
+                        statement.setInt(6, userId);
+
+                        statement.executeUpdate();
+                    }
+
+                    // Deletes outdated recall matches
+                    try (PreparedStatement statement = connection.prepareStatement(deleteMatchesSql)) {
+                        statement.setInt(1, userProductId);
+                        statement.executeUpdate();
+                    }
+                }
+                // Commits the transaction after all operations succeed.
+                connection.commit();
+                return true;
+
+            } catch (SQLException | RuntimeException e) {
+                // Rolls back the transaction if an error occurs.
+                connection.rollback();
+                throw e;
+            }
+        }
+    }
+
+    /**
+     * Deletes a product belonging to a particular user.
+     */
+    public boolean deleteProduct(int userId, int userProductId) throws SQLException {
+
+        // Query: Deletes a user product
+        String sql = 
+        """
+        delete from User_Products
+        where user_product_id = ?
+        and user_id = ?;
+        """;
+
+        try (Connection connection = dataSource.getConnection();
+            PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, userProductId);
+            statement.setInt(2, userId);
+            
+            // Executes delete query
+            int rowsDeleted = statement.executeUpdate();
+
+            return rowsDeleted == 1;
+        }
+    }
+
+}
