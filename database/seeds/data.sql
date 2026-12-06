@@ -1,6 +1,6 @@
 -- Generated from database/data/cpsc_recalls.json by RecallSeedGenerator.
--- Import into an empty recall catalog using the MySQL batch client without --force.
--- Does not delete or alter existing user, inventory, receipt or match data.
+-- Import into an empty database after executing ddl.sql.
+-- Populates the CPSC recall catalog and application demo data.
 
 SET NAMES utf8mb4;
 START TRANSACTION;
@@ -56201,3 +56201,50 @@ INSERT INTO Recall_UPCs (recall_id, upc) VALUES
 (5112, '033572100014');
 
 COMMIT;
+-- ---------------------------------------------------------------------------
+-- Demo data
+-- ---------------------------------------------------------------------------
+
+start transaction;
+
+-- Users.
+insert into Users (user_id, email, password, username) values
+    (1, 'katherine_thompson@email.com', '$2a$10$AKN4K53GHXbWO3u8BOL5o.UP775XDPHQDqHqq8K50rgrLq70rczOW', 'ThomK'),
+    (2, 'herbert_sinclair@email.com', '$2a$10$xowSZxuxGStcoW4dWkWxR.UtnsCJ.WgM0o5lg92/SfWJvQByZcChC', 'Herbie46'),
+    (3, 'mary_jones@email.com', '$2a$10$12m/CeGzZ5VM90OfX.6j2.QaMUWqV8N5JDQpkZgyn7ieX9iDKqGZC', 'whosMary');
+
+-- Receipts.
+-- Sample receipt history for Herbie46 and whosMary.
+-- These records represent simulated receipt scans.
+insert into Receipts (receipt_id, user_id, file_name, status) values
+    (1, 2, 'demo_hardware_receipt.jpg', 'APPROVED'),
+    (2, 2, 'demo_receipt_failed.jpg', 'FAILED'),
+    (3, 3, 'demo_kitchen_receipt.jpg', 'APPROVED');
+
+-- User products.
+-- ThomK has an empty inventory.
+-- Herbie46 has products with and without potential recall matches.
+-- whosMary has products without initial recall matches.
+insert into User_Products (user_product_id, user_id, product_name, brand, model_number, upc, receipt_id) values
+    (1, 2, 'Granitestone Diamond Pro Blue Saute Pans', 'Granitestone', null, '080313081316', null),
+    (2, 2, 'Deluxe Inflatable Kiddie Boat', 'Splash Club', null, '016438897204', null),
+    (3, 2, 'Cordless Drill', 'DeWalt', null, null, 1),
+    (4, 2, 'Tape Measure', 'Stanley', null, null, 1),
+    (5, 2, 'Toolbox', 'Stanley', null, null, 1),
+    (6, 2, 'Garden Hose', null, null, null, null),
+    (7, 2, 'Bookshelf', null, null, null, null),
+    (8, 2, 'Computer Monitor', 'Dell', null, null, null),
+    (9, 3, 'Stand Mixer', 'KitchenAid', null, null, 3),
+    (10, 3, 'Blender', 'Ninja', null, null, 3),
+    (11, 3, 'Coffee Maker','Keurig', null, null,3),
+    (12, 3, 'Food Storage Containers','Rubbermaid',null, null, 3),
+    (13, 3, 'Dining Table', null, null, null, null);
+
+-- Recall matches.
+-- Herbie46 has two matched products, three total matches, and two new alerts.
+insert into Recall_Matches (match_id, user_product_id, recall_id, match_reason, status) values
+    (1, 1, 10687, 'Exact UPC match: UPC 080313081316 is listed on this recall.', 'NEW'),
+    (2, 2, 6211, 'Exact UPC match: UPC 016438897204 is listed on this recall.', 'NEW'),
+    (3, 2, 6188, 'Exact UPC match: UPC 016438897204 is listed on this recall.', 'VIEWED');
+
+commit;
