@@ -127,8 +127,8 @@ public final class RecallSeedGenerator {
                 insert(writer, "Manufacturers (manufacturer_name)", manufacturers,
         " ON DUPLICATE KEY UPDATE manufacturer_name = manufacturer_name");
                 writer.write("CREATE TEMPORARY TABLE seed_recall_manufacturers (\n"
-                        + "    recall_id INT NOT NULL, manufacturer_name VARCHAR(255) NOT NULL\n"
-                        + ") ENGINE=InnoDB;\n\n");
+                + "    recall_id INT NOT NULL, manufacturer_name VARCHAR(255) NOT NULL\n"
+                + ");\n\n");
                 insert(writer, "seed_recall_manufacturers (recall_id, manufacturer_name)", manufacturerLinks, "");
                 writer.write("INSERT INTO Recall_Manufacturers (recall_id, manufacturer_id)\n"
                         + "SELECT DISTINCT s.recall_id, m.manufacturer_id\n"
