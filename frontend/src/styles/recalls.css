@@ -1,0 +1,32 @@
+/* Scoped recall styles using the existing application theme. */
+.recall-module { display: grid; gap: 18px; min-width: 0; overflow-wrap: anywhere; }
+.recall-module header { display: grid; gap: 6px; }
+.recall-module .recall-muted { color: var(--color-text-muted); font-size: .9rem; }
+.recall-module .recall-panel { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 20px; display: grid; gap: 12px; min-width: 0; }
+.recall-module .recall-filter-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.recall-module .recall-wide { grid-column: 1 / -1; }
+.recall-module label { display: grid; gap: 5px; font-weight: 600; font-size: .9rem; min-width: 0; }
+.recall-module input { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--border-radius); color: var(--color-text); background: var(--color-surface); font-weight: 400; }
+.recall-module button { padding: 9px 15px; border: 1px solid var(--color-border); border-radius: var(--border-radius); background: var(--color-surface); color: var(--color-text); justify-self: start; }
+.recall-module button.recall-primary { background: var(--color-primary); border-color: var(--color-primary); color: white; }
+.recall-module button.recall-primary:hover:not(:disabled) { background: var(--color-primary-hover); }
+.recall-module .recall-actions, .recall-module .recall-pagination, .recall-module .recall-result-heading { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.recall-module .recall-actions { justify-content: flex-end; }
+.recall-module .recall-pagination { justify-content: center; }
+.recall-module .recall-result-heading { justify-content: space-between; }
+.recall-module .recall-results { display: grid; gap: 12px; }
+.recall-module .recall-results a { justify-self: start; font-weight: 600; }
+.recall-module .recall-error { color: var(--color-danger); }
+.recall-module .recall-hazard { border-left: 4px solid var(--color-danger); }
+.recall-module .recall-remedy { border-left: 4px solid var(--color-success); }
+.recall-module .recall-preserve { white-space: pre-wrap; }
+.recall-module ul { margin: 0; padding-left: 22px; }
+.recall-module li + li { margin-top: 8px; }
+.recall-module .recall-upcs { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
+.recall-module .recall-upcs li { margin: 0; padding: 5px 9px; background: var(--color-background); border: 1px solid var(--color-border); border-radius: var(--border-radius); font-family: monospace; }
+.recall-module .recall-product { display: grid; gap: 8px; }
+.recall-module .recall-product + .recall-product { border-top: 1px solid var(--color-border); padding-top: 12px; }
+.recall-module dl { display: grid; grid-template-columns: minmax(100px, 1fr) 2fr; gap: 5px 12px; margin: 0; }
+.recall-module dt { color: var(--color-text-muted); }
+.recall-module dd { margin: 0; }
+@media (max-width: 600px) { .recall-module .recall-filter-grid { grid-template-columns: 1fr; } .recall-module .recall-panel { padding: 14px; } .recall-module dl { grid-template-columns: 1fr; } }
