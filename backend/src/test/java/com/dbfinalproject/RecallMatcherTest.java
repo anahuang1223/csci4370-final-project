@@ -23,6 +23,7 @@ class RecallMatcherTest {
     private final RecallCandidate halwinFans = new RecallCandidate(10930,
         "Hampton Bay Halwin 52-Inch Ceiling Fans Recalled Due to Impact and Injury Hazards; Manufactured by Youngo Limited",
         "This recall involves Hampton Bay Halwin 52-inch Indoor/Outdoor Ceiling fans with model numbers AK396H-MBK and AK396H-BN. "
+            + "The recalled fans come in a matte black finish. "
             + "UPCs \"840059614922\" or \"840059615370\" are printed on the packaging.",
         List.of("Hampton Bay Halwin 52-inch Indoor/Outdoor Ceiling Fans"),
         List.of("Youngo Limited, of Huizhou, China"),
@@ -127,9 +128,46 @@ class RecallMatcherTest {
     }
 
     @Test
-    void testNameAloneDoesNotMatch() {
-        assertNoMatch(product("Ceiling Fan", null, null, null), halwinFans);
-        assertNoMatch(product("Ceiling Fan", "   ", "", ""), halwinFans);
+    void testSpecificNameWithoutBrandMatches() {
+        MatchResult result = assertMatch(product("Ceiling Fan", null, null, null), halwinFans, RecallMatcher.RULE_NAME);
+        assertTrue(result.reason().startsWith("Name match"));
+        // A blank brand is treated as missing
+        assertMatch(product("Ceiling Fan", "   ", "", ""), maraFans, RecallMatcher.RULE_NAME);
+    }
+
+    @Test
+    void testSingleWordNameWithoutBrandDoesNotMatch() {
+        assertNoMatch(product("Fan", null, null, null), halwinFans);
+        assertNoMatch(product("Ceiling", null, null, null), maraFans);
+    }
+
+    @Test
+    void testBrandlessKeywordsMustAppearInTitleOrOneProductName() {
+        // "black" appears only in the description, which is too broad without a brand
+        assertNoMatch(product("Black Ceiling Fan", null, null, null), halwinFans);
+    }
+
+    @Test
+    void testDescriptionFallbackWithBrand() {
+        MatchResult result = assertMatch(product("Black Ceiling Fan", "Hampton Bay", null, null), halwinFans, RecallMatcher.RULE_NAME_BRAND);
+        assertTrue(result.reason().contains("description"));
+        assertMatch(product("Stainless Steel Range", "Fisher & Paykel", null, null), gasRanges, RecallMatcher.RULE_NAME_BRAND);
+    }
+
+    @Test
+    void testBrandFoundOnlyInDescription() {
+        RecallCandidate heaters = new RecallCandidate(-1,
+            "Space Heaters Recalled Due to Fire Hazard",
+            "This recall involves Heatwave brand electric space heaters sold at hardware stores.",
+            List.of("Electric Space Heaters"), List.of(), List.of());
+        assertMatch(product("Space Heater", "Heatwave", null, null), heaters, RecallMatcher.RULE_NAME_BRAND);
+        assertNoMatch(product("Space Heater", "Coldfront", null, null), heaters);
+    }
+
+    @Test
+    void testEnteredBrandMissingFromRecallPreventsMatch() {
+        assertNoMatch(product("Ceiling Fan", "Honeywell", null, null), halwinFans);
+        assertNoMatch(product("Ceiling Fan", "Honeywell", "AK396H-MBK", null), halwinFans);
     }
 
     @Test
@@ -139,8 +177,16 @@ class RecallMatcherTest {
     }
 
     @Test
-    void testModelWithoutBrandDoesNotMatch() {
-        assertNoMatch(product("Ceiling Fan", null, "AK396H-MBK", null), halwinFans);
+    void testModelWithoutBrandMatches() {
+        MatchResult result = assertMatch(product("Fan", null, "AK396H-MBK", null), halwinFans, RecallMatcher.RULE_MODEL);
+        assertTrue(result.reason().contains("No brand was entered"));
+    }
+
+    @Test
+    void testShortModelNeedsBrand() {
+        // RGV3 is only 4 characters: enough with a brand, too broad without one
+        assertMatch(product("Range", "Fisher & Paykel", "RGV3", null), gasRanges, RecallMatcher.RULE_MODEL_BRAND);
+        assertNoMatch(product("Range", null, "RGV3", null), gasRanges);
     }
 
     @Test
@@ -179,5 +225,11 @@ class RecallMatcherTest {
         assertEquals("glass", RecallMatcher.stem("glass"));
         assertEquals("hampton", RecallMatcher.brandSearchTerm("Hampton Bay"));
         assertNull(RecallMatcher.brandSearchTerm("  "));
+        assertEquals(List.of("ceiling", "fan"), RecallMatcher.keywordSearchTerms("Ceiling Fans"));
+        assertEquals(List.of("rechargeable", "batter", "pack"), RecallMatcher.keywordSearchTerms("Rechargeable Battery Pack"));
+        assertEquals(List.of(), RecallMatcher.keywordSearchTerms("Fan"));
+        assertEquals("AK396H%MBK", RecallMatcher.modelSearchTerm("ak396h-mbk"));
+        assertEquals("204%77603610", RecallMatcher.modelSearchTerm("204.77603610"));
+        assertNull(RecallMatcher.modelSearchTerm("RGV3"));
     }
 }

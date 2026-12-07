@@ -442,9 +442,10 @@ recallDate and officialUrl may be null. hazards and remedies are string arrays (
 | DISMISSED | Dismissed by user |
 
 - Matching uses normalized product names, keywords, available manufacturer information, exact UPCs, and description fallback.
-- Rules, strongest first: (1) exact UPC; (2) model number found in the recall title or description, plus brand; (3) every product-name keyword found in the recall title or recalled product names, plus brand.
-- The brand must appear as whole words in the recall title, recalled product names or manufacturer names.
-- A product name alone or a brand alone never matches. A UPC or model number that conflicts with the identifiers a recall lists excludes that recall from rule 3.
+- Rules, strongest first: (1) exact UPC; (2) model number found in the recall title or description; (3) product-name keywords found in the recall.
+- Brand is optional. When a brand is entered, it must appear as whole words in the recall title, recalled product names, manufacturer names or description, and product-name keywords may be found anywhere in the recall, including its description.
+- Without a brand, a model number needs at least 5 characters, and a product name needs at least two keywords that all appear in the recall title or in one recalled product name. One-word names and brand-only products never match.
+- A UPC or model number that conflicts with the identifiers a recall lists excludes that recall from rule 3.
 - Disallowed status changes return 409.
 - Each match includes a match reason and a link to recall details.
 - Each owned product and recall pair has at most one match.
