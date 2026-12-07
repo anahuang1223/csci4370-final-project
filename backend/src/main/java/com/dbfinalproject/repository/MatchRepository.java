@@ -45,9 +45,7 @@ public class MatchRepository {
     public record SaveResult(boolean saved, int inserted, int deleted) {
     }
 
-    // ------------------------------------------------------------------
     // Candidate lookup
-    // ------------------------------------------------------------------
 
     /**
      * Retrieves every product owned by a user, including receipt-confirmed products.
@@ -117,21 +115,28 @@ public class MatchRepository {
     }
 
     /**
-     * Retrieves candidate recalls for one product: the recalls found by UPC,
-     * plus recalls whose title, recalled product names or manufacturer names
-     * contain the product's brand word. Each candidate's product names,
-     * manufacturer names and UPCs are combined with GROUP_CONCAT so the
-     * matching rules can be applied in Java.
+     * Retrieves candidate recalls for one product. Candidates are the recalls
+     * found by UPC, plus (with a brand) recalls whose title, recalled product
+     * names, manufacturer names or description contain the brand word, or
+     * (without a brand) recalls containing every name keyword or the model
+     * number in their title, description or recalled product names. Each
+     * candidate's product names, manufacturer names and UPCs are combined with
+     * GROUP_CONCAT so the matching rules can be applied in Java.
      *
-     * @param recallIds recall IDs found by exact UPC (may be empty)
-     * @param brandTerm a lowercase letters-and-digits brand word, or null
+     * @param recallIds    recall IDs found by exact UPC (may be empty)
+     * @param brandTerm    a lowercase letters-and-digits brand word, or null
+     * @param keywordTerms lowercase letters-and-digits name keywords, used when there is no brand (may be empty)
+     * @param modelTerm    model number parts joined by % (for example ZK%100), used when there is no brand, or null
      */
-    public List<RecallCandidate> findCandidates(List<Integer> recallIds, String brandTerm) throws SQLException {
+    public List<RecallCandidate> findCandidates(List<Integer> recallIds, String brandTerm,
+        List<String> keywordTerms, String modelTerm) throws SQLException {
 
         boolean hasIds = recallIds != null && !recallIds.isEmpty();
         boolean hasBrand = brandTerm != null && !brandTerm.isBlank();
+        boolean hasKeywords = keywordTerms != null && !keywordTerms.isEmpty();
+        boolean hasModel = modelTerm != null && !modelTerm.isBlank();
 
-        if (!hasIds && !hasBrand) {
+        if (!hasIds && !hasBrand && !hasKeywords && !hasModel) {
             return List.of();
         }
 
@@ -153,24 +158,45 @@ public class MatchRepository {
         where
         """);
 
+        // Search terms contain only letters and digits (the model term may also
+        // contain %), so user input never adds its own LIKE wildcards
+        String textCondition =
+            """
+            (r.title like ? or r.description like ?
+                or exists (select 1 from Recall_Products rp
+                    where rp.recall_id = r.recall_id and rp.product_name like ?))""";
+
         List<String> conditions = new ArrayList<>();
+        List<String> patterns = new ArrayList<>();
 
         if (hasIds) {
             conditions.add("r.recall_id in (" + String.join(", ", Collections.nCopies(recallIds.size(), "?")) + ")");
         }
 
         if (hasBrand) {
-            // The brand term contains only letters and digits, so it holds no LIKE wildcards
-            conditions.add("r.title like ?");
-            conditions.add(
-                """
-                exists (select 1 from Recall_Products rp
-                    where rp.recall_id = r.recall_id and rp.product_name like ?)""");
+            conditions.add(textCondition);
             conditions.add(
                 """
                 exists (select 1 from Recall_Manufacturers rm
                     join Manufacturers m on m.manufacturer_id = rm.manufacturer_id
                     where rm.recall_id = r.recall_id and m.manufacturer_name like ?)""");
+            String pattern = "%" + brandTerm.strip() + "%";
+            patterns.addAll(List.of(pattern, pattern, pattern, pattern));
+        }
+
+        if (hasKeywords) {
+            // Every keyword must appear somewhere in the recall
+            conditions.add("(" + String.join("\n    and ", Collections.nCopies(keywordTerms.size(), textCondition)) + ")");
+            for (String term : keywordTerms) {
+                String pattern = "%" + term.strip() + "%";
+                patterns.addAll(List.of(pattern, pattern, pattern));
+            }
+        }
+
+        if (hasModel) {
+            conditions.add("(r.title like ? or r.description like ?)");
+            String pattern = "%" + modelTerm.strip() + "%";
+            patterns.addAll(List.of(pattern, pattern));
         }
 
         sql.append(String.join("\nor ", conditions));
@@ -192,10 +218,7 @@ public class MatchRepository {
                     }
                 }
 
-                if (hasBrand) {
-                    String pattern = "%" + brandTerm.strip() + "%";
-                    statement.setString(parameterIndex++, pattern);
-                    statement.setString(parameterIndex++, pattern);
+                for (String pattern : patterns) {
                     statement.setString(parameterIndex++, pattern);
                 }
 
@@ -216,14 +239,12 @@ public class MatchRepository {
         return candidates;
     }
 
-    // ------------------------------------------------------------------
     // Saving results
-    // ------------------------------------------------------------------
 
     /**
      * Saves the matches found for one product in a single transaction.
      *
-     * The product row is locked first (the same lock Member 2's product update
+     * The product row is locked first (the same lock the inventory update
      * uses) and compared with the values that were matched, so a product edited
      * or deleted during the check never receives outdated matches. Existing
      * matches that are still valid keep their status and timestamp, new ones
@@ -348,9 +369,7 @@ public class MatchRepository {
         }
     }
 
-    // ------------------------------------------------------------------
     // Alerts
-    // ------------------------------------------------------------------
 
     // Query: Joins the user's products, their matches and the matched recalls,
     // with each recall's hazards and remedies (shared by the list and detail queries)
@@ -548,9 +567,7 @@ public class MatchRepository {
         }
     }
 
-    // ------------------------------------------------------------------
     // Helpers
-    // ------------------------------------------------------------------
 
     /**
      * Converts a joined match row into the API's match object.

@@ -187,8 +187,47 @@ class MatchIntegrationTest {
     }
 
     @Test
+    void testBrandlessSpecificNameMatches() throws SQLException {
+        createProduct(testUserId, "Zorblax Kettle", null, null, null);
+
+        matchService.checkForRecalls(testUserId);
+
+        List<Map<String, Object>> matches = matchService.getMatches(testUserId, null, null);
+        assertEquals(2, matches.size());
+        for (Map<String, Object> match : matches) {
+            assertTrue(((String) match.get("matchReason")).startsWith("Name match"));
+        }
+    }
+
+    @Test
+    void testBrandlessModelMatches() throws SQLException {
+        createProduct(testUserId, "Kettle", null, "ZK-100", null);
+
+        matchService.checkForRecalls(testUserId);
+
+        List<Map<String, Object>> matches = matchService.getMatches(testUserId, null, null);
+        assertEquals(1, matches.size());
+        assertEquals(modelRecallId, matches.get(0).get("recallId"));
+        assertTrue(((String) matches.get(0).get("matchReason")).contains("No brand was entered"));
+    }
+
+    @Test
+    void testDescriptionFallbackWithBrand() throws SQLException {
+        // "online" appears only in the plain recall's description
+        createProduct(testUserId, "Online Kettle", "Zorblax", null, null);
+
+        matchService.checkForRecalls(testUserId);
+
+        List<Map<String, Object>> matches = matchService.getMatches(testUserId, null, null);
+        assertEquals(1, matches.size());
+        assertEquals(plainRecallId, matches.get(0).get("recallId"));
+        assertTrue(((String) matches.get(0).get("matchReason")).contains("description"));
+    }
+
+    @Test
     void testMissingIdentifiersAndUnrelatedProductsDoNotMatch() throws SQLException {
-        createProduct(testUserId, "Electric Kettle", null, null, null);
+        // A one-word name without a brand is too generic to match on its own
+        createProduct(testUserId, "Kettle", null, null, null);
         createProduct(testUserId, "Toaster", "Zorblax", null, null);
         createProduct(testUserId, "Desk Lamp", "Qwvertyx", "DL-42", "998877665544");
 
@@ -260,7 +299,8 @@ class MatchIntegrationTest {
         assertEquals(2, matchRepository.countMatchesForUser(testUserId));
 
         // The plain recall no longer describes kettles
-        execute("update Recalls set title = ? where recall_id = ?;", "Zorblax Recalls Toasters Due to Fire Hazard", plainRecallId);
+        execute("update Recalls set title = ?, description = ? where recall_id = ?;", "Zorblax Recalls Toasters Due to Fire Hazard",
+                "This recall involves Zorblax toasters sold online in 2025.", plainRecallId);
         execute("update Recall_Products set product_name = ? where recall_id = ?;", "Zorblax Toasters", plainRecallId);
 
         matchService.checkForRecalls(testUserId);
@@ -276,7 +316,7 @@ class MatchIntegrationTest {
         matchService.checkForRecalls(testUserId);
         assertEquals(2, matchRepository.countMatchesForUser(testUserId));
 
-        // Member 2's update removes outdated matches in the same transaction
+        // The inventory update removes outdated matches in the same transaction
         assertTrue(productRepository.updateProduct(testUserId, kettle, "Electric Kettle", "Plimvex", null, null));
         assertEquals(0, matchRepository.countMatchesForUser(testUserId));
 

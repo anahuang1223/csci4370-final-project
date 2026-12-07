@@ -53,24 +53,28 @@ public class MatchService {
     }
 
     /**
-     * Finds the potential recall matches for one product. Products with
-     * neither a usable UPC nor a brand are never matched.
+     * Finds the potential recall matches for one product. Products without a
+     * brand are searched by their name keywords and model number; products with
+     * nothing specific enough to search for are never matched.
      */
     public List<MatchResult> findMatchesForProduct(ProductInfo product) throws SQLException {
 
-        // Narrows the catalog with SQL: exact UPC hits and recalls mentioning the brand
+        // Narrows the catalog with SQL: exact UPC hits, then recalls mentioning
+        // the brand, or (without a brand) the name keywords or model number
         String upc = RecallMatcher.normalizeUpc(product.upc());
         List<Integer> upcRecallIds = upc.isEmpty() ? List.of() : matchRepository.findRecallIdsByUpc(upc);
         String brandTerm = RecallMatcher.brandSearchTerm(product.brand());
+        List<String> keywordTerms = brandTerm == null ? RecallMatcher.keywordSearchTerms(product.productName()) : List.of();
+        String modelTerm = brandTerm == null ? RecallMatcher.modelSearchTerm(product.modelNumber()) : null;
 
-        if (upcRecallIds.isEmpty() && brandTerm == null) {
+        if (upcRecallIds.isEmpty() && brandTerm == null && keywordTerms.isEmpty() && modelTerm == null) {
             return List.of();
         }
 
         // Applies the matching rules to each candidate
         List<MatchResult> results = new ArrayList<>();
 
-        for (RecallCandidate candidate : matchRepository.findCandidates(upcRecallIds, brandTerm)) {
+        for (RecallCandidate candidate : matchRepository.findCandidates(upcRecallIds, brandTerm, keywordTerms, modelTerm)) {
             recallMatcher.evaluate(product, candidate).ifPresent(results::add);
         }
 
