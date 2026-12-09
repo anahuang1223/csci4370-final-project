@@ -331,7 +331,6 @@ order by p.user_product_id;
 -- Recall Matching & Alerts
 -- ========================================
 -- All statements are executed with JDBC PreparedStatements; ? marks bound parameters.
--- The authenticated user's ID always comes from the session, never from the client.
 
 -- ----------------------------------------
 -- Recall check: POST /api/matches/check
@@ -346,7 +345,6 @@ where user_id = ?
 order by user_product_id;
 
 -- Finds recalls that list a product's exact UPC. UPCs are compared as strings, keeping leading zeros.
--- Optimized by idx_recall_upcs_upc on Recall_UPCs(upc): 37x faster median for a listed UPC (see perf.txt).
 -- UI action: Check for Recalls.
 -- http://localhost:5173/alerts
 select distinct recall_id
@@ -356,7 +354,6 @@ order by recall_id;
 
 -- Retrieves candidate recalls for one product: recalls found by UPC, plus recalls whose title,
 -- recalled product names or manufacturer names contain the product's brand word.
--- Product names, manufacturers and UPCs are aggregated per recall with GROUP_CONCAT.
 -- The "recall_id in (...)" condition is included only when the UPC lookup found recalls, and the
 -- three LIKE conditions only when the product has a brand.
 -- UI action: Check for Recalls.
@@ -410,7 +407,6 @@ and recall_id = ?;
 
 -- Inserts a new potential match. Status defaults to NEW and matched_at to the current time.
 -- Existing matches are never re-inserted, so their status and timestamp are preserved;
--- the unique (user_product_id, recall_id) key also prevents duplicates.
 -- UI action: Check for Recalls.
 -- http://localhost:5173/alerts
 insert into Recall_Matches (user_product_id, recall_id, match_reason)

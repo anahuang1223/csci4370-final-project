@@ -143,3 +143,22 @@ The database must be empty before importing the seed data.
 
     If a different port is assigned, use the local URL
     displayed in your own frontend terminal.
+
+
+
+===========================
+== Deliverable Locations ==
+===========================
+
+- prelim.pdf: root
+- db_design.pdf: root
+- ddl.sql: /database/schema/ddl.sql
+- data.sql: /database/seeds/data.sql
+- datasource.txt: root
+- queries.sql: /database/queries/queries.sql
+- perf.txt: root
+- security.txt: root
+- demo video: root
+- working code: /backend, /frontend
+- readme.txt: root
+- group member contribution form: root
