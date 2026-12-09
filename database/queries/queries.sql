@@ -352,12 +352,18 @@ from Recall_UPCs
 where upc = ?
 order by recall_id;
 
--- Retrieves candidate recalls for one product: recalls found by UPC, plus recalls whose title,
--- recalled product names or manufacturer names contain the product's brand word.
--- The "recall_id in (...)" condition is included only when the UPC lookup found recalls, and the
--- three LIKE conditions only when the product has a brand.
--- UI action: Check for Recalls.
--- http://localhost:5173/alerts
+-- Retrieves candidate recalls for one product. Product names, manufacturers and UPCs are
+-- aggregated per recall with GROUP_CONCAT. Which conditions are included depends on the product:
+--   "recall_id in (...)"  only when the UPC lookup found recalls;
+--   brand conditions      only when the product has a brand (title, description,
+--                         recalled product names or manufacturers contain the brand word);
+--   keyword conditions    only when there is no brand and the name has at least two keywords
+--                         (every keyword must appear in the title, description or a product name);
+--   model condition       only when there is no brand and the model number is specific enough
+--                         (the model parts joined by %, for example ZK%100, in the title or description).
+-- This template shows a product without a brand that has two name keywords and a model number;
+-- a product with a brand uses the brand conditions shown in the second template instead.
+-- http://localhost:5173/alerts (Check for Recalls)
 select r.recall_id, r.title, r.description,
     (select group_concat(rp.product_name order by rp.recall_product_id separator ' ||| ')
      from Recall_Products rp
@@ -371,9 +377,33 @@ select r.recall_id, r.title, r.description,
      where u.recall_id = r.recall_id) as upcs
 from Recalls r
 where r.recall_id in (?)
-or r.title like ?
-or exists (select 1 from Recall_Products rp
-    where rp.recall_id = r.recall_id and rp.product_name like ?)
+or ((r.title like ? or r.description like ?
+        or exists (select 1 from Recall_Products rp
+            where rp.recall_id = r.recall_id and rp.product_name like ?))
+    and (r.title like ? or r.description like ?
+        or exists (select 1 from Recall_Products rp
+            where rp.recall_id = r.recall_id and rp.product_name like ?)))
+or (r.title like ? or r.description like ?)
+order by r.recall_date desc, r.recall_id desc;
+
+-- Candidate recalls for a product with a brand (brand conditions).
+-- http://localhost:5173/alerts (Check for Recalls)
+select r.recall_id, r.title, r.description,
+    (select group_concat(rp.product_name order by rp.recall_product_id separator ' ||| ')
+     from Recall_Products rp
+     where rp.recall_id = r.recall_id) as product_names,
+    (select group_concat(m.manufacturer_name order by m.manufacturer_name separator ' ||| ')
+     from Recall_Manufacturers rm
+     join Manufacturers m on m.manufacturer_id = rm.manufacturer_id
+     where rm.recall_id = r.recall_id) as manufacturer_names,
+    (select group_concat(u.upc order by u.upc separator ' ||| ')
+     from Recall_UPCs u
+     where u.recall_id = r.recall_id) as upcs
+from Recalls r
+where r.recall_id in (?)
+or (r.title like ? or r.description like ?
+    or exists (select 1 from Recall_Products rp
+        where rp.recall_id = r.recall_id and rp.product_name like ?))
 or exists (select 1 from Recall_Manufacturers rm
     join Manufacturers m on m.manufacturer_id = rm.manufacturer_id
     where rm.recall_id = r.recall_id and m.manufacturer_name like ?)
