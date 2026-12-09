@@ -1,6 +1,8 @@
 -- Generated from database/data/cpsc_recalls.json by RecallSeedGenerator.
 -- Import into an empty database after executing ddl.sql.
--- Populates the CPSC recall catalog and application demo data.
+
+-- This file populates the CPSC recall catalog and application demo data.
+-- Demo user accounts, inventory, receipts, and recall matches are located at the bottom of this file.
 
 SET NAMES utf8mb4;
 START TRANSACTION;

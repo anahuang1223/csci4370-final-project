@@ -1,7 +1,8 @@
-DBFinalProject - Data Source
+Data Source (Leen Quazi)
 
+============================================================
 SOURCE
-------------------------------------------------------------
+============================================================
 
 United States Consumer Product Safety Commission (CPSC)
 
@@ -17,11 +18,12 @@ https://www.saferproducts.gov/RestWebServices/Recall?format=json
 Local Dataset:
 database/data/cpsc_recalls.json
 
+============================================================
 DATASET CHARACTERISTICS
-------------------------------------------------------------
+============================================================
 
-Dataset Format: JSON
-Dataset Size: Approximately 27.89 MB
+Format: JSON
+Size: ~ 27.89 MB
 Total Recall Records: 10,098
 Unique Recall IDs: 10,098
 Earliest Recall Date: 1973-06-08
@@ -40,148 +42,52 @@ The application uses the committed dataset snapshot rather
 than retrieving the entire dataset from the CPSC API during
 normal application operation.
 
+============================================================
 DATA PROCESSING AND TRANSFORMATION
-------------------------------------------------------------
+============================================================
 
-The original nested JSON dataset is processed using a
-standalone Java program:
-
+This dataset is processed using this Java program:
 backend/src/main/java/com/dbfinalproject/tools/RecallSeedGenerator.java
 
-The generator uses Java 21 and the existing Jackson JSON
-dependency supplied through the project's Maven configuration.
-No additional JSON-processing dependency was introduced.
+The program uses Java 21 and Jackson to validate and convert
+the JSON records into SQL INSERT statements, which are stored in
+database/seeds/data.sql.
 
-The program validates and transforms the source records into
-SQL INSERT statements, which are written to:
+During processing, original recall IDs are preserved, nested
+JSON collections are mapped into relational tables, duplicate
+associations are removed, and missing optional values are
+represented as NULL. UPC values are stored as strings to
+preserve leading zeros.
 
-database/seeds/data.sql
+We retained all 10,098 source recall records.
 
-The following processing rules are applied:
+============================================================
+CPSC DATA POPULATION RESULTS
+============================================================
 
-- Original CPSC RecallID values are preserved as primary keys.
-- Duplicate or invalid recall identifiers are rejected.
-- Required recall titles are validated.
-- Recall timestamps are converted into MySQL DATE values.
-- Missing and blank optional text values are represented as NULL.
-- Nested JSON collections are mapped into their corresponding
-  relational tables.
-- Product records containing useful category or descriptive
-  information are retained even when product names are missing.
-- Manufacturer names are consolidated according to MySQL's
-  uniqueness and collation rules.
-- Manufacturer-to-recall associations are resolved using a
-  temporary staging table and relational JOIN operations.
-- Duplicate recall/UPC associations are removed.
-- UPC values are stored as strings to preserve leading zeros.
-- SQL text values are safely encoded to accommodate apostrophes,
-  backslashes, control characters, and international characters.
-- Field capacities are validated before SQL generation.
-- Fields outside the approved relational schema are not imported.
-- SQL INSERT statements are generated in batches of 200 rows.
-
-The original JSON source file is not modified.
-
-DATABASE POPULATION RESULTS
+Table                   Row Count
 ------------------------------------------------------------
-
-Verified using MySQL 8.4.13 on December 3, 2026.
-
-Table                    Row Count
+Recalls                    10,098
+Recall_Products            11,883
+Manufacturers              5,774
+Recall_Manufacturers       7,948
+Recall_Hazards             9,968
+Recall_Remedies            8,479
+Recall_UPCs                1,458
 ------------------------------------------------------------
-Recalls                     10,098
-Recall_Products             11,883
-Manufacturers                5,774
-Recall_Manufacturers         7,948
-Recall_Hazards               9,968
-Recall_Remedies               8,479
-Recall_UPCs                   1,458
-------------------------------------------------------------
-Total                       55,608
+Total                      55,608
 
-The generator identified 5,788 distinct manufacturer names
-before MySQL collation-based consolidation. MySQL stored
-5,774 unique manufacturer records while retaining all 7,948
-manufacturer-to-recall associations.
 
-Four duplicate recall/UPC associations were removed from
-the 1,462 original UPC entries.
+============================================================
+DEMONSTRATION DATA
+============================================================
 
-All 10,098 source recall records were retained.
+Additional demonstration data was manually created and
+included in database/seeds/data.sql to demonstrate the
+application's functionality (located at the end of data.sql)
 
-The generated recall seed file is approximately 16.52 MiB.
+This includes the three test user accounts, product inventory
+records, simulated receipt records, and recall matches
+associated with existing records in the CPSC recall catalog.
 
-DATA VALIDATION
-------------------------------------------------------------
-
-The populated database was validated using SQL queries.
-
-Validation results:
-
-- Total recall records: 10,098
-- Unique recall IDs: 10,098
-- Orphan product records: 0
-- Orphan hazard records: 0
-- Orphan remedy records: 0
-- Orphan UPC records: 0
-- Invalid recall/manufacturer associations: 0
-- Duplicate manufacturer names under database collation: 0
-- Duplicate recall/UPC composite keys: 0
-- Duplicate recall/manufacturer composite keys: 0
-
-Additional validation queries successfully retrieved recall
-records using title-based keyword searches, product-name
-joins, manufacturer aggregations, and UPC searches.
-
-Sample UPC queries confirmed preservation of leading zeros.
-
-SOURCE DATA LIMITATIONS
-------------------------------------------------------------
-
-The official dataset does not provide complete product
-identification information for every recall.
-
-Only 458 of the 10,098 recalls contain UPC information,
-representing 4.54 percent of the recall catalog.
-
-Consequently, UPC matching alone is insufficient to identify
-all potential product recall matches. Product names,
-manufacturer names, and descriptive text provide additional
-matching information when available.
-
-Some product names, product types, manufacturers, hazards,
-remedies, and other optional fields are missing.
-
-Manufacturer naming conventions vary across source records.
-The import consolidates names considered equivalent under
-MySQL's collation but does not perform speculative company
-identity resolution or fuzzy manufacturer-name merging.
-
-Missing information is not fabricated.
-
-REPRODUCIBILITY AND IMPORT
-------------------------------------------------------------
-
-The Java generator is executed explicitly to produce SQL
-seed data. It does not automatically modify the database
-during normal Spring Boot startup.
-
-The generated SQL uses transactional insertion and retains
-the approved relational schema and foreign-key constraints.
-
-The recall seed script is intended to initialize an empty
-recall catalog using the MySQL batch client without --force.
-
-It is not an incremental database synchronization utility.
-It should not be executed repeatedly against an already
-populated recall catalog.
-
-The generator refuses to overwrite a nonempty output file
-to prevent accidental replacement of existing seed data.
-
-The recall data import does not delete or modify existing
-user accounts, user inventory, receipts, or recall matches.
-
-Any separately generated demonstration accounts or inventory
-records should be documented independently from the official
-CPSC source dataset.
+The demo data is separate from the official CPSC dataset.
