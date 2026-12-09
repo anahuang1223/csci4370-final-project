@@ -9,13 +9,6 @@ Group ID: 6
 == Members ==
 =============
 
-1 - Travis Burton
-2 - Ana Huang
-3 - Leen Quazi
-4 - Sach Shrestha
-5 - Leanne Wong
-
-
 1. Travis Burton
 - Implemented recall matching, alerts, and alert history
 - Implemented UPC indexing and performance testing
