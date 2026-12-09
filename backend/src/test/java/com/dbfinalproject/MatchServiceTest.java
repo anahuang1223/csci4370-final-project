@@ -62,7 +62,7 @@ class MatchServiceTest {
         ProductInfo fan = new ProductInfo(10, "Ceiling Fan", "Hampton Bay", null, "840059614922");
         when(matchRepository.findProductsForUser(testUserId)).thenReturn(List.of(fan));
         when(matchRepository.findRecallIdsByUpc("840059614922")).thenReturn(List.of(10930));
-        when(matchRepository.findCandidates(List.of(10930), "hampton")).thenReturn(List.of(halwinFans));
+        when(matchRepository.findCandidates(List.of(10930), "hampton", List.of(), null)).thenReturn(List.of(halwinFans));
         when(matchRepository.saveMatchesForProduct(eq(testUserId), eq(fan), anyList())).thenReturn(new SaveResult(true, 1, 0));
         when(matchRepository.countMatchesForUser(testUserId)).thenReturn(1);
 
@@ -83,7 +83,7 @@ class MatchServiceTest {
     void testRepeatCheckCountsOnlyNewMatches() throws SQLException {
         ProductInfo fan = new ProductInfo(10, "Ceiling Fan", "Hampton Bay", null, null);
         when(matchRepository.findProductsForUser(testUserId)).thenReturn(List.of(fan));
-        when(matchRepository.findCandidates(List.of(), "hampton")).thenReturn(List.of(halwinFans));
+        when(matchRepository.findCandidates(List.of(), "hampton", List.of(), null)).thenReturn(List.of(halwinFans));
         // The match already exists, so nothing new is inserted
         when(matchRepository.saveMatchesForProduct(eq(testUserId), eq(fan), anyList())).thenReturn(new SaveResult(true, 0, 0));
         when(matchRepository.countMatchesForUser(testUserId)).thenReturn(1);
@@ -95,14 +95,30 @@ class MatchServiceTest {
     }
 
     @Test
-    void testProductWithoutBrandOrUpcSkipsCatalogAndClearsMatches() throws SQLException {
-        ProductInfo unbranded = new ProductInfo(11, "Ceiling Fan", null, "AK396H-MBK", null);
+    void testProductWithoutBrandSearchesByKeywordsAndModel() throws SQLException {
+        ProductInfo unbranded = new ProductInfo(12, "Ceiling Fan", null, "AK396H-MBK", null);
+        when(matchRepository.findProductsForUser(testUserId)).thenReturn(List.of(unbranded));
+        when(matchRepository.findCandidates(List.of(), null, List.of("ceiling", "fan"), "AK396H%MBK")).thenReturn(List.of(halwinFans));
+        when(matchRepository.saveMatchesForProduct(eq(testUserId), eq(unbranded), anyList())).thenReturn(new SaveResult(true, 1, 0));
+
+        matchService.checkForRecalls(testUserId);
+
+        ArgumentCaptor<List<MatchResult>> saved = resultsCaptor();
+        verify(matchRepository).saveMatchesForProduct(eq(testUserId), eq(unbranded), saved.capture());
+        assertEquals(1, saved.getValue().size());
+        assertEquals(RecallMatcher.RULE_MODEL, saved.getValue().get(0).rule());
+    }
+
+    @Test
+    void testGenericProductSkipsCatalogAndClearsMatches() throws SQLException {
+        // One-word name, no brand, no UPC and a model too short to search on its own
+        ProductInfo unbranded = new ProductInfo(11, "Fan", null, "A1", null);
         when(matchRepository.findProductsForUser(testUserId)).thenReturn(List.of(unbranded));
         when(matchRepository.saveMatchesForProduct(eq(testUserId), eq(unbranded), anyList())).thenReturn(new SaveResult(true, 0, 0));
 
         matchService.checkForRecalls(testUserId);
 
-        verify(matchRepository, never()).findCandidates(anyList(), any());
+        verify(matchRepository, never()).findCandidates(anyList(), any(), anyList(), any());
         verify(matchRepository, never()).findRecallIdsByUpc(anyString());
         // An empty result list is still saved so outdated matches are removed
         ArgumentCaptor<List<MatchResult>> saved = resultsCaptor();
